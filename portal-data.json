@@ -2,42 +2,240 @@
   "version": 1,
   "handbook": [
     {
-      "title": "Attendance & availability",
+      "title": "Introduction",
       "rules": [
-        "Clock in when starting work and clock out when finished.",
-        "Maintain a minimum of 3 working hours per week. Failure to meet this requirement may result in removal.",
-        "Employees who do not fly in or clock in for two weeks may be removed unless on an approved leave of absence (LOA)."
+        "This handbook outlines the policies, expectations, responsibilities, and procedures that all Rising Sun Customs employees are required to follow, regardless of rank or position.",
+        "Management reserves the right to amend this handbook as necessary. Employees are responsible for staying informed of any changes."
       ]
     },
     {
-      "title": "Disciplinary policy",
+      "title": "Professional Conduct",
       "rules": [
-        "Warnings expire on a rolling three-month period.",
-        "Report customer payment issues and other work-related concerns to management."
+        "Treat all customers, coworkers, and management with respect.",
+        "Maintain professionalism while on duty and representing the business.",
+        "Discrimination, harassment, and unnecessary hostility will not be tolerated.",
+        "Do not engage in criminal activity while on duty.",
+        "Follow all applicable city laws and server regulations.",
+        "Do not disclose confidential company information to unauthorized individuals"
       ]
     },
     {
-      "title": "Billing & service",
+      "title": "Chain of Command",
       "rules": [
-        "Charge customers before beginning cosmetic or performance upgrades.",
-        "Use the exact terminal listing names and the current pricing guide when billing.",
-        "Apply discounts only when the customer is eligible. Check the partner roster or membership list before applying a discount.",
-        "If a customer leaves without paying for completed work, report it to management."
+        "Employees must respect the established chain of command and follow reasonable instructions issued by their superiors.",
+        "-Ownership-",
+        "Owner",
+        "Co-Owner",
+        "-Management-",
+        "General Manager",
+        "Assistant General Manager",
+        "Shop Manager",
+        "-Supervision-",
+        "Shop Foreman",
+        "Assistant Shop Foreman",
+        "-Mechanical Staff-",
+        "Master Technician",
+        "Senior Technician",
+        "Technician",
+        "Junior Technician",
+        "Apprentice",
+        "Employees should address concerns with their immediate supervisor before escalating them to management, unless the concern involves that supervisor."
       ]
     },
     {
-      "title": "Employee benefits",
+      "title": "Attendance & Activity",
       "rules": [
-        "50% employee discount where applicable, as listed in the current pricing guide.",
-        "Complimentary meals during working hours.",
-        "Giveaways, raffles, team events, performance bonuses, career growth and paid material gathering are among advertised employee benefits."
+        "Employees must complete a minimum of 3 working hours per week.",
+        "Failure to meet the minimum weekly working hours may result in disciplinary action, up to and including termination.",
+        "Employees who fail to fly into the city or clock in for 14 consecutive days will be removed from the company unless they are on an approved Leave of Absence (LOA).",
+        "Employees must clock in before performing company services.",
+        "Employees must clock out when finished working.",
+        "Remaining clocked in while inactive or artificially accumulating working hours is prohibited.",
+        "Extended periods of inactivity must be communicated to management.",
+        "Employees requiring extended time away must submit a Leave of Absence request.",
+        "Employees on an approved Leave of Absence are exempt from minimum working hour and inactivity requirements for the duration of their leave."
+      ]
+    },
+    {
+      "title": "Uniform & Appearance",
+      "rules": [
+        "Employees must wear an approved company uniform while on duty.",
+        "Uniforms must correspond with the employee's authorized position, where applicable.",
+        "Employees must maintain a professional appearance.",
+        "Company uniforms may not be worn during criminal activities.",
+        "Unauthorized modifications to company uniforms are prohibited."
+      ]
+    },
+    {
+      "title": "Customer Service",
+      "rules": [
+        "Greet customers professionally and determine what services they require.",
+        "Provide accurate pricing before beginning work.",
+        "Obtain customer approval before performing additional services.",
+        "Do not argue with, insult, or intentionally mislead customers.",
+        "Customer disputes should be escalated to a supervisor when necessary.",
+        "Employees may refuse service to disruptive or threatening customers, subject to management review."
+      ]
+    },
+    {
+      "title": "Services & Procedures",
+      "rules": [
+        "Rising Sun Customs provides the following services:",
+        "Vehicle repairs and servicing",
+        "Performance upgrades",
+        "Cosmetic customization",
+        "Resprays and paintwork",
+        "Performance tuning",
+        "Custom vehicle builds",
+        "Mobile repairs and roadside assistance",
+        "Employees may only perform services they have been trained and authorized to provide.",
+        "All work must be completed accurately and in accordance with company procedures."
+      ]
+    },
+    {
+      "title": "Pricing & Invoicing",
+      "rules": [
+        "All services must follow the official company Invoice Builder/Guide.",
+        "Customers must be informed of the total cost before work begins.",
+        "All applicable services must be properly invoiced.",
+        "Unauthorized discounts, free services, and price alterations are prohibited.",
+        "Employees may not bypass the company payment system for personal financial gain.",
+        "Billing errors must be reported to management immediately"
+      ]
+    },
+    {
+      "title": "Commission & Compensation",
+      "rules": [
+        "Employee commissions are determined by rank and the current company compensation structure.",
+        "Employees may only claim commission for legitimate services performed.",
+        "Commission rates are subject to management approval.",
+        "The maximum commission rate is 25%.",
+        "Assistant General Managers and above are not eligible for service commissions.",
+        "Manipulating invoices, transactions, or service records to increase earnings is prohibited."
+      ]
+    },
+    {
+      "title": "Employee Benefits",
+      "rules": [
+        "All active Rising Sun Customs employees are entitled to the following benefits:",
+        "Employee Discount",
+        "Employees receive a 75% discount on all vehicle repairs and servicing.",
+        "Employee discounts do not extend to performance upgrades, cosmetic modifications, tuning, or other services unless authorized by management.",
+        "Employee discounts are non-transferable and may not be extended to friends, family members, or customers.",
+        "All discounted services must be properly documented and invoiced.",
+        "Complimentary Meals",
+        "Employees are entitled to complimentary meals during their working hours.",
+        "Employees must be actively on duty to receive complimentary meals.",
+        "Complimentary meals are intended for personal consumption and may not be resold or distributed to non-employees.",
+        "Abuse of employee benefits may result in disciplinary action or revocation of benefit privileges."
+      ]
+    },
+    {
+      "title": "Memberships & Service Plans",
+      "rules": [
+        "Employees must verify a customer's membership status before providing services covered under a company membership or service plan.",
+        "Membership benefits must not be extended to unauthorized individuals.",
+        "Services outside the membership's coverage must be invoiced accordingly.",
+        "Employees may not issue, modify, or cancel memberships without authorization.",
+        "Suspected membership abuse must be reported to management."
+      ]
+    },
+    {
+      "title": "Company Property",
+      "rules": [
+        "Company vehicles, tools, equipment, and materials are intended for authorized business purposes.",
+        "Unauthorized personal use of company property is prohibited.",
+        "Company vehicles must be returned to their designated locations after use.",
+        "Employees are responsible for reporting damaged, missing, or stolen company property.",
+        "Company inventory may not be sold, transferred, or distributed without authorization."
+      ]
+    },
+    {
+      "title": "Mobile Repairs & Roadside Assistance",
+      "rules": [
+        "Employees must use authorized vehicles when responding to service calls.",
+        "Customers must be informed of applicable service and callout fees.",
+        "Employees must assess the safety of the surrounding area before performing repairs.",
+        "Employees must not enter active crime scenes or otherwise unsafe locations.",
+        "Employees may withdraw from a service call if their safety is compromised."
+      ]
+    },
+    {
+      "title": "Workplace Safety",
+      "rules": [
+        "Customers must not enter restricted workshop areas without authorization.",
+        "Reckless driving on company premises is prohibited.",
+        "Employees must not operate vehicles or equipment irresponsibly.",
+        "Weapons must not be brandished on company premises except where lawfully necessary for immediate safety.",
+        "Employees should contact law enforcement when a situation cannot be safely resolved."
+      ]
+    },
+    {
+      "title": "Training & Promotions",
+      "rules": [
+        "All employees are expected to complete the training required for their position.",
+        "Promotions are based on:",
+        "Activity and reliability",
+        "Professionalism",
+        "Mechanical knowledge",
+        "Work performance",
+        "Customer service",
+        "Leadership capabilities",
+        "Disciplinary history",
+        "Length of employment alone does not guarantee a promotion. Employees must not repeatedly request promotions or pressure management for advancement"
+      ]
+    },
+    {
+      "title": "Disciplinary Action",
+      "rules": [
+        "Violations of company policies may result in disciplinary action, including:",
+        "Verbal Warning",
+        "Written Warning",
+        "Final Written Warning",
+        "Suspension",
+        "Demotion",
+        "Termination",
+        "Warning Expiration",
+        "Disciplinary warnings remain active for a three-month rolling period from their respective dates of issuance.",
+        "Each warning expires independently, regardless of whether additional warnings are issued during that period.",
+        "Expired warnings no longer count toward active disciplinary escalation but may remain documented in the employee's personnel records.",
+        "The expiration of a warning does not reverse any suspension, demotion, or other disciplinary action previously issued.",
+        "Management reserves the right to skip disciplinary stages depending on the severity of the violation.",
+        "Theft, fraud, serious misconduct, and deliberate abuse of company systems may result in immediate termination"
+      ]
+    },
+    {
+      "title": "Resignation & Termination",
+      "rules": [
+        "Employees wishing to resign should notify management.",
+        "Upon separation from the company, employees must return all company property and cease representing themselves as Rising Sun Customs employees.",
+        "All employee benefits and privileges are revoked upon separation.",
+        "Unauthorized retention or use of company assets following separation is prohibited"
+      ]
+    },
+    {
+      "title": "Discord & Communication",
+      "rules": [
+        "Employees must remain in the official employee Discord server throughout their employment.",
+        "Employees are responsible for reading company announcements.",
+        "Channels must be used for their intended purposes.",
+        "Internal conversations, records, and management decisions must remain confidential.",
+        "In-character and out-of-character matters must remain separate.",
+        "Employee concerns and disputes must be handled through the appropriate channels."
+      ]
+    },
+    {
+      "title": "Employee Acknowledgment",
+      "rules": [
+        "By accepting employment at Rising Sun Customs, you acknowledge that you have read, understood, and agreed to comply with this handbook and all additional company policies.",
+        "Failure to comply may result in disciplinary action, up to and including termination."
       ]
     }
   ],
   "partners": [
     {
       "name": "Pizza This",
-      "tier": "Tier II",
+      "tier": "2",
       "roster": "",
       "notes": "Listed in prior business deals; confirm current tier and roster."
     }
@@ -107,12 +305,76 @@
   ],
   "shop": {
     "location": "Postal 865 — corner of Innocence Boulevard & Alta Street",
-    "radio": "",
-    "laborMin": null,
-    "laborMax": null,
-    "uniforms": [],
-    "pockets": [],
-    "locations": []
+    "radio": "181.93",
+    "laborMin": 250,
+    "laborMax": 1000,
+    "uniforms": [
+      {
+        "name": "Male | Jacket",
+        "numbers": "699"
+      },
+      {
+        "name": "Male | Pants",
+        "numbers": "363"
+      },
+      {
+        "name": "Male | Bags/Parachutes",
+        "numbers": "147 - 2 (Use only during mobile repairs)"
+      }
+    ],
+    "pockets": [
+      "Phone",
+      "Management Tablet",
+      "Food",
+      "Water",
+      "Medical Supplies"
+    ],
+    "locations": [
+      {
+        "name": "Iron | Sandy Salvage Yard",
+        "location": "Barrels"
+      },
+      {
+        "name": "Steel | Sandy Salvage Yard",
+        "location": "Tool Boxes"
+      },
+      {
+        "name": "Plastic | Sandy Salvage Yard",
+        "location": "Traffic Cones"
+      },
+      {
+        "name": "Electronics | Sandy Salvage Yard",
+        "location": "Laptops"
+      },
+      {
+        "name": "Aluminum | Sandy Salvage Yard",
+        "location": "Tool Boxes"
+      },
+      {
+        "name": "Glass | Los Santos Salvage Yard",
+        "location": "Tool Boxes"
+      },
+      {
+        "name": "Rubber | Los Santos Salvage Yard",
+        "location": "Traffic Cones"
+      },
+      {
+        "name": "Metal Scrap | Los Santos Salvage Yard",
+        "location": "Barrels"
+      },
+      {
+        "name": "Carbon | Los Santos Salvage Yard",
+        "location": "Construction Lights"
+      },
+      {
+        "name": "Titanium | Los Santos Salvage Yard",
+        "location": "Jerry Cans"
+      },
+      {
+        "name": "Copper | Los Santos Salvage Yard",
+        "location": "Barrels"
+      }
+    ]
   },
   "sheets": {
     "id": "1qkuNw04N89ZAKFbmEl_bjxgcym9PyC12959ebmG88VI",
@@ -147,119 +409,7 @@
       "name": "Open shop",
       "category": "Shop status",
       "use": "Use when the shop is open and accepting customers.",
-      "image": "flyers/open.png",
-      "archived": false
-    },
-    {
-      "id": "closed",
-      "name": "Closed shop",
-      "category": "Shop status",
-      "use": "Use when the shop closes for the day.",
-      "image": "flyers/closed.png",
-      "archived": false
-    },
-    {
-      "id": "temporary-closure",
-      "name": "Temporary closure",
-      "category": "Shop status",
-      "use": "Notify customers that services are temporarily unavailable.",
-      "image": "flyers/temporary-closure.png",
-      "archived": false
-    },
-    {
-      "id": "services",
-      "name": "Shop services",
-      "category": "Services",
-      "use": "Promote repairs, tuning and upgrades at the shop. Verify any printed rates against the current pricing guide.",
-      "image": "flyers/services.png",
-      "archived": true
-    },
-    {
-      "id": "services-neon",
-      "name": "Shop services – alternate",
-      "category": "Services",
-      "use": "General shop promotion; verify any printed rates and location before posting.",
-      "image": "flyers/services-neon.png",
-      "archived": true
-    },
-    {
-      "id": "mobile-repairs",
-      "name": "Mobile repairs",
-      "category": "Services",
-      "use": "Promote mobile repair services. Confirm current rates before sharing.",
-      "image": "flyers/mobile-repairs.png",
-      "archived": false
-    },
-    {
-      "id": "membership",
-      "name": "Membership",
-      "category": "Services",
-      "use": "Promote the updated $125,000 monthly membership. Confirm benefits against the current pricing guide.",
-      "image": "flyers/membership.png",
-      "archived": false
-    },
-    {
-      "id": "membership-alt",
-      "name": "Membership – alternate",
-      "category": "Services",
-      "use": "Alternate membership flyer; verify displayed terms before sharing.",
-      "image": "flyers/membership-alt.png",
-      "archived": false
-    },
-    {
-      "id": "first-responders",
-      "name": "First responder discount",
-      "category": "Services",
-      "use": "Promote emergency services discounts. Confirm eligibility using the current pricing guide.",
-      "image": "flyers/first-responders.png",
-      "archived": false
-    },
-    {
-      "id": "buy-materials",
-      "name": "Buying materials",
-      "category": "Materials",
-      "use": "Announce purchasing materials: $12,500 per 1,000 iron and $10,000 per 1,000 other materials.",
-      "image": "flyers/buy-materials.png",
-      "archived": false
-    },
-    {
-      "id": "buy-materials-alt",
-      "name": "Buying materials – alternate",
-      "category": "Materials",
-      "use": "Alternate current material-purchasing flyer.",
-      "image": "flyers/buy-materials-alt.png",
-      "archived": false
-    },
-    {
-      "id": "hiring",
-      "name": "Now hiring",
-      "category": "Recruitment",
-      "use": "Recruit technicians and advertise employee benefits.",
-      "image": "flyers/hiring.png",
-      "archived": false
-    },
-    {
-      "id": "hiring-alt",
-      "name": "Now hiring – alternate",
-      "category": "Recruitment",
-      "use": "Alternate recruitment artwork; confirm current application process.",
-      "image": "flyers/hiring-alt.png",
-      "archived": false
-    },
-    {
-      "id": "partners",
-      "name": "Business partnerships",
-      "category": "Partnerships",
-      "use": "Promote opportunities for partner businesses.",
-      "image": "flyers/partners.png",
-      "archived": false
-    },
-    {
-      "id": "sponsors",
-      "name": "Event sponsorships",
-      "category": "Partnerships",
-      "use": "Promote event sponsorships and support.",
-      "image": "flyers/sponsors.png",
+      "image": "https://r2.fivemanage.com/JqAwMMxVg4LMQnznnlNSl/RSC/RisingSunCustomsatPostal865.png",
       "archived": false
     }
   ]
