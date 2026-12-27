@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "handbook": [
+    {
+      "title": "Attendance & availability",
+      "rules": [
+        "Clock in when starting work and clock out when finished.",
+        "Maintain a minimum of 3 working hours per week. Failure to meet this requirement may result in removal.",
+        "Employees who do not fly in or clock in for two weeks may be removed unless on an approved leave of absence (LOA)."
+      ]
+    },
+    {
+      "title": "Disciplinary policy",
+      "rules": [
+        "Warnings expire on a rolling three-month period.",
+        "Report customer payment issues and other work-related concerns to management."
+      ]
+    },
+    {
+      "title": "Billing & service",
+      "rules": [
+        "Charge customers before beginning cosmetic or performance upgrades.",
+        "Use the exact terminal listing names and the current pricing guide when billing.",
+        "Apply discounts only when the customer is eligible. Check the partner roster or membership list before applying a discount.",
+        "If a customer leaves without paying for completed work, report it to management."
+      ]
+    },
+    {
+      "title": "Employee benefits",
+      "rules": [
+        "50% employee discount where applicable, as listed in the current pricing guide.",
+        "Complimentary meals during working hours.",
+        "Giveaways, raffles, team events, performance bonuses, career growth and paid material gathering are among advertised employee benefits."
+      ]
+    }
+  ],
+  "partners": [
+    {
+      "name": "Pizza This",
+      "tier": "Tier II",
+      "roster": "",
+      "notes": "Listed in prior business deals; confirm current tier and roster."
+    }
+  ],
+  "tiers": [
+    {
+      "id": "1",
+      "name": "Tier I",
+      "discount": 15
+    },
+    {
+      "id": "2",
+      "name": "Tier II",
+      "discount": 30
+    },
+    {
+      "id": "3",
+      "name": "Tier III",
+      "discount": 45
+    }
+  ],
+  "materials": [
+    {
+      "name": "Iron",
+      "rate": 12500
+    },
+    {
+      "name": "Steel",
+      "rate": 10000
+    },
+    {
+      "name": "Aluminium",
+      "rate": 10000
+    },
+    {
+      "name": "Titanium",
+      "rate": 10000
+    },
+    {
+      "name": "Carbon",
+      "rate": 10000
+    },
+    {
+      "name": "Electronics",
+      "rate": 10000
+    },
+    {
+      "name": "Plastic",
+      "rate": 10000
+    },
+    {
+      "name": "Copper",
+      "rate": 10000
+    },
+    {
+      "name": "Metal Scraps",
+      "rate": 10000
+    },
+    {
+      "name": "Rubber",
+      "rate": 10000
+    },
+    {
+      "name": "Glass",
+      "rate": 10000
+    }
+  ],
+  "shop": {
+    "location": "Postal 865 — corner of Innocence Boulevard & Alta Street",
+    "radio": "",
+    "laborMin": null,
+    "laborMax": null,
+    "uniforms": [],
+    "pockets": [],
+    "locations": []
+  },
+  "sheets": {
+    "id": "1qkuNw04N89ZAKFbmEl_bjxgcym9PyC12959ebmG88VI",
+    "memberships": {
+      "gid": "265133732",
+      "range": "A4:G",
+      "headers": [
+        "Mechanic",
+        "Customer Name",
+        "Citizen ID",
+        "Started",
+        "Renewed",
+        "Expiry",
+        "Notes"
+      ]
+    },
+    "work-logs": {
+      "gid": "2014578464",
+      "range": "A4:E",
+      "headers": [
+        "Mechanic",
+        "Customer Name",
+        "License Plate",
+        "Date",
+        "List All Work Done"
+      ]
+    }
+  },
+  "flyers": [
+    {
+      "id": "open",
+      "name": "Open shop",
+      "category": "Shop status",
+      "use": "Use when the shop is open and accepting customers.",
+      "image": "flyers/open.png",
+      "archived": false
+    },
+    {
+      "id": "closed",
+      "name": "Closed shop",
+      "category": "Shop status",
+      "use": "Use when the shop closes for the day.",
+      "image": "flyers/closed.png",
+      "archived": false
+    },
+    {
+      "id": "temporary-closure",
+      "name": "Temporary closure",
+      "category": "Shop status",
+      "use": "Notify customers that services are temporarily unavailable.",
+      "image": "flyers/temporary-closure.png",
+      "archived": false
+    },
+    {
+      "id": "services",
+      "name": "Shop services",
+      "category": "Services",
+      "use": "Promote repairs, tuning and upgrades at the shop. Verify any printed rates against the current pricing guide.",
+      "image": "flyers/services.png",
+      "archived": true
+    },
+    {
+      "id": "services-neon",
+      "name": "Shop services – alternate",
+      "category": "Services",
+      "use": "General shop promotion; verify any printed rates and location before posting.",
+      "image": "flyers/services-neon.png",
+      "archived": true
+    },
+    {
+      "id": "mobile-repairs",
+      "name": "Mobile repairs",
+      "category": "Services",
+      "use": "Promote mobile repair services. Confirm current rates before sharing.",
+      "image": "flyers/mobile-repairs.png",
+      "archived": false
+    },
+    {
+      "id": "membership",
+      "name": "Membership",
+      "category": "Services",
+      "use": "Promote the updated $125,000 monthly membership. Confirm benefits against the current pricing guide.",
+      "image": "flyers/membership.png",
+      "archived": false
+    },
+    {
+      "id": "membership-alt",
+      "name": "Membership – alternate",
+      "category": "Services",
+      "use": "Alternate membership flyer; verify displayed terms before sharing.",
+      "image": "flyers/membership-alt.png",
+      "archived": false
+    },
+    {
+      "id": "first-responders",
+      "name": "First responder discount",
+      "category": "Services",
+      "use": "Promote emergency services discounts. Confirm eligibility using the current pricing guide.",
+      "image": "flyers/first-responders.png",
+      "archived": false
+    },
+    {
+      "id": "buy-materials",
+      "name": "Buying materials",
+      "category": "Materials",
+      "use": "Announce purchasing materials: $12,500 per 1,000 iron and $10,000 per 1,000 other materials.",
+      "image": "flyers/buy-materials.png",
+      "archived": false
+    },
+    {
+      "id": "buy-materials-alt",
+      "name": "Buying materials – alternate",
+      "category": "Materials",
+      "use": "Alternate current material-purchasing flyer.",
+      "image": "flyers/buy-materials-alt.png",
+      "archived": false
+    },
+    {
+      "id": "hiring",
+      "name": "Now hiring",
+      "category": "Recruitment",
+      "use": "Recruit technicians and advertise employee benefits.",
+      "image": "flyers/hiring.png",
+      "archived": false
+    },
+    {
+      "id": "hiring-alt",
+      "name": "Now hiring – alternate",
+      "category": "Recruitment",
+      "use": "Alternate recruitment artwork; confirm current application process.",
+      "image": "flyers/hiring-alt.png",
+      "archived": false
+    },
+    {
+      "id": "partners",
+      "name": "Business partnerships",
+      "category": "Partnerships",
+      "use": "Promote opportunities for partner businesses.",
+      "image": "flyers/partners.png",
+      "archived": false
+    },
+    {
+      "id": "sponsors",
+      "name": "Event sponsorships",
+      "category": "Partnerships",
+      "use": "Promote event sponsorships and support.",
+      "image": "flyers/sponsors.png",
+      "archived": false
+    }
+  ]
+}
