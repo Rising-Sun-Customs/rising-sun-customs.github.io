@@ -6,7 +6,7 @@ const write = (name, value) => writeFileSync(resolve(dist, name), value);
 const escape = s => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const portalPages = {
     handbook: ['employee-handbook.html', 'Employee Handbook', 'Employee rules, expectations and benefits.'],
-    partners: ['partners.html', 'Business Partners', 'Partner businesses, discount tiers and external rosters.'],
+    partners: ['partners', 'Business Partners', 'Partner businesses, discount tiers and external rosters.'],
     materials: ['materials-calculator.html', 'Materials Calculator', 'Calculate material purchase payouts using current rates.'],
     memberships: ['current-memberships.html', 'Current Memberships', 'Look up membership holders and their membership records.'],
     'work-logs': ['membership-work-logs.html', 'Membership Work Logs', 'Review logged repairs and services completed for members.'],
