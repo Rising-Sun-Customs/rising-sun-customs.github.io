@@ -118,7 +118,7 @@ function drawEditor() {
 }
 async function init() {
     try {
-        const r = await fetch("portal-data.json"); if (!r.ok) throw Error("Portal data unavailable."); defaults = await r.json(); data = clone(defaults); try { const saved = localStorage.getItem("rsc.portal.v1"); if (saved) data = validate(JSON.parse(saved)) } catch { }
+        const r = await fetch("/portal-data.json"); if (!r.ok) throw Error("Portal data unavailable."); defaults = await r.json(); data = clone(defaults); try { const saved = localStorage.getItem("rsc.portal.v1"); if (saved) data = validate(JSON.parse(saved)) } catch { }
         page = document.body.dataset.page || new URLSearchParams(location.search).get("page") || "handbook"; if (!PAGES[page]) page = "handbook";
         if (!document.body.dataset.page) { location.replace(PAGE_URLS[page]); return }
         restoreMaterials();
