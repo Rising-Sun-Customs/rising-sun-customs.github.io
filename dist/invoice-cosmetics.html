@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="Rising Sun Customs service invoice builder">
+    <title>RSC | Cosmetics &amp; Customization</title>
+    <link rel="icon" type="image/png" href="rsc-logo.png">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="portal.css">
+    <script defer src="app.js"></script>
+</head>
+
+<body data-category="cosmetics">
+    <header class="topbar">
+        <div class="brand"><img class="brand-logo" src="rsc-logo.png" alt="Rising Sun Customs emblem">
+            <div><strong>RISING SUN <span>CUSTOMS</span></strong><small>Workshop tools</small></div>
+        </div>
+        <div class="header-actions"><span class="location"><span class="dot"></span> POSTAL 865</span><button
+                id="catalog-btn" class="button secondary">⚙ Edit catalog</button></div>
+    </header>
+    <nav class="portal-nav" aria-label="Employee portal">
+        <div class="portal-nav-inner"><a href="index.html" data-page="invoice" class="active"
+                aria-current="page">Invoice Builder</a><a href="employee-handbook.html" data-page="handbook">Employee
+                Handbook</a><a href="partners.html" data-page="partners">Partners</a><a href="materials-calculator.html"
+                data-page="materials">Materials Calculator</a><a href="current-memberships.html"
+                data-page="memberships">Current Memberships</a><a href="membership-work-logs.html"
+                data-page="work-logs">Membership Work Logs</a><a href="shop-information.html" data-page="shop">Shop
+                Information</a><a href="flyers.html" data-page="flyers">Flyers</a></div>
+    </nav>
+
+    <main class="workspace">
+        <section class="intro">
+            <div>
+                <p class="eyebrow">SERVICE DESK</p>
+                <h1 id="invoice-heading">Cosmetics &amp; Customization<span>.</span></h1>
+                <p>Select services to add to your current invoice.</p>
+            </div><button id="reset" class="button secondary">↺ Reset invoice</button>
+        </section>
+        <div class="layout">
+            <section class="services" aria-label="Service catalog">
+                <div class="section-head">
+                    <h2>Service catalog</h2><span id="catalog-count"></span>
+                </div>
+                <div class="searchbox"><span aria-hidden="true">⌕</span><input id="search"
+                        placeholder="Search services..." aria-label="Search services"></div>
+                <div class="tabs" id="tabs" aria-label="Filter categories"></div>
+                <div id="service-groups">
+                    <p class="empty">Loading catalog…</p>
+                </div>
+            </section>
+            <aside class="invoice" aria-label="Invoice summary">
+                <div class="invoice-header">
+                    <div>
+                        <p class="eyebrow">RSC / INVOICE</p>
+                        <h2>Current invoice</h2>
+                    </div><span class="count" id="selected-count">0 items</span>
+                </div>
+                <div id="selected-list" class="selected-list"></div>
+                <p id="copy-status" class="copy-status" role="status" aria-live="polite"></p>
+                <div class="discount-block"><label for="discount">Discount</label><select id="discount"></select>
+                    <div id="custom-wrap" hidden><label for="custom-percent">Discount percentage</label>
+                        <div class="input-unit"><input type="number" id="custom-percent" min="0" max="100" step="0.01"
+                                value="0"><span>%</span></div>
+                    </div>
+                    <p class="hint" id="discount-hint"></p>
+                </div>
+                <div class="totals">
+                    <div><span>Subtotal</span><strong id="subtotal">$0</strong></div>
+                    <div><span id="adjustment-label">Discount</span><strong id="savings">−$0</strong></div>
+                    <div class="grand"><span>Total</span><strong id="total">$0</strong></div>
+                    <p id="missing" class="warning" hidden></p>
+                </div>
+
+            </aside>
+        </div>
+        <footer>Rising Sun Customs · Internal workshop tool <span>Prices stored in catalog.json</span></footer>
+    </main>
+    <dialog id="editor">
+        <form method="dialog" class="modal-header">
+            <div>
+                <p class="eyebrow">CATALOG SETTINGS</p>
+                <h2>Edit catalog</h2>
+            </div><button class="icon-button" aria-label="Close editor" value="cancel">×</button>
+        </form>
+        <div class="editor-nav" aria-label="Catalog settings"><button id="services-tab" type="button" class="tab active"
+                aria-pressed="true">Services</button><button id="discounts-tab" type="button" class="tab"
+                aria-pressed="false">Discounts</button></div>
+        <div class="modal-content">
+            <p class="hint editor-note">Changes are saved in this browser. Export JSON to transfer your catalog and
+                discount rules.</p>
+            <section id="services-panel" aria-labelledby="services-tab">
+                <div id="edit-list"></div><button id="add-service" class="button secondary editor-add">+ Add
+                    service</button>
+            </section>
+            <section id="discounts-panel" aria-labelledby="discounts-tab" hidden>
+                <div class="rule-controls"><label for="rule-select">Discount rule</label><select
+                        id="rule-select"></select>
+                    <p class="hint" id="rule-hint"></p><label for="rule-search">Find category or service</label><input
+                        type="search" id="rule-search" placeholder="Search discount rules…">
+                </div>
+                <div id="discount-editor"></div>
+            </section>
+            <div class="editor-tools"><button id="restore-catalog" class="button secondary">Restore defaults</button>
+            </div>
+        </div>
+        <div class="modal-footer"><input id="import" type="file" accept=".json,application/json" hidden><button
+                id="import-btn" class="button secondary">Import JSON</button><button id="export"
+                class="button secondary">Export JSON</button><button id="save-catalog" class="button primary">Save
+                changes</button>
+            <p class="hint" id="editor-status" role="status"></p>
+        </div>
+    </dialog>
+</body>
+
+</html>
