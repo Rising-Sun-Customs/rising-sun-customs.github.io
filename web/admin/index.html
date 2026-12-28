@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="Rising Sun Customs employee portal">
+    <title>RSC | Administration</title>
+    <link rel="icon" type="image/png" href="/rsc-logo.png">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/portal.css">
+    <link rel="stylesheet" href="/admin.css">
+    <script defer src="/admin.js"></script>
+</head>
+
+<body data-page="admin">
+    <header class="topbar">
+        <div class="brand"><img class="brand-logo" src="/rsc-logo.png" alt="Rising Sun Customs emblem">
+            <div><strong>RISING SUN <span>CUSTOMS</span></strong><small>Employee portal</small></div>
+        </div>
+        <div class="header-actions"><span class="location"><span class="dot"></span> POSTAL 865</span></div>
+    </header>
+    <nav class="portal-nav" aria-label="Employee portal">
+        <div class="portal-nav-inner"><a href="/" data-page="invoice">Invoice Builder</a><a
+                href="/employee-handbook/" data-page="handbook">Employee Handbook</a><a href="/partners/"
+                data-page="partners">Partners</a><a href="/materials-calculator/"
+                data-page="materials">Materials Calculator</a><a href="/current-memberships/"
+                data-page="memberships">Current Memberships</a><a href="/membership-work-logs/"
+                data-page="work-logs">Membership Work Logs</a><a href="/shop-information/" data-page="shop">Shop
+                Information</a><a href="/flyers/" data-page="flyers">Flyers</a><a href="/roster/" data-page="roster">Roster</a><a href="/announcements/" data-page="announcements">Announcements</a><a href="/admin/" data-page="admin" class="active" aria-current="page">Admin</a></div>
+    </nav>
+
+<main class="workspace portal-workspace">
+<section class="intro portal-intro"><div><p class="eyebrow">MANAGEMENT</p><h1>Admin panel<span>.</span></h1><p>Manage the employee portal and publish announcements.</p></div><form method="post" action="/auth/discord/logout"><button class="button secondary">Sign out of Discord</button></form></section>
+<div id="admin-account" class="portal-banner">Checking administrator permissions…</div>
+<div class="admin-layout"><aside class="admin-menu" id="admin-menu" aria-label="Management sections"></aside><section class="portal-card admin-editor"><div class="admin-heading"><div><h2 id="admin-title">Loading…</h2><p class="hint" id="admin-subtitle"></p></div><div class="admin-actions" id="admin-actions"></div></div><div id="admin-status" role="status"></div><div id="admin-content"></div></section></div>
+<footer>Rising Sun Customs · Management <span>Shared server settings</span></footer></main></body></html>

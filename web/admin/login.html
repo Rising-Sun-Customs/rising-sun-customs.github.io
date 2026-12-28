@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="Rising Sun Customs employee portal">
+    <title>RSC | Administration</title>
+    <link rel="icon" type="image/png" href="/rsc-logo.png">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/portal.css">
+    <link rel="stylesheet" href="/admin.css">
+    <script defer src="/admin-login.js"></script>
+</head>
+
+<body data-page="admin">
+    <header class="topbar">
+        <div class="brand"><img class="brand-logo" src="/rsc-logo.png" alt="Rising Sun Customs emblem">
+            <div><strong>RISING SUN <span>CUSTOMS</span></strong><small>Employee portal</small></div>
+        </div>
+        <div class="header-actions"><span class="location"><span class="dot"></span> POSTAL 865</span></div>
+    </header>
+    <nav class="portal-nav" aria-label="Employee portal">
+        <div class="portal-nav-inner"><a href="/" data-page="invoice">Invoice Builder</a><a
+                href="/employee-handbook/" data-page="handbook">Employee Handbook</a><a href="/partners/"
+                data-page="partners">Partners</a><a href="/materials-calculator/"
+                data-page="materials">Materials Calculator</a><a href="/current-memberships/"
+                data-page="memberships">Current Memberships</a><a href="/membership-work-logs/"
+                data-page="work-logs">Membership Work Logs</a><a href="/shop-information/" data-page="shop">Shop
+                Information</a><a href="/flyers/" data-page="flyers">Flyers</a><a href="/roster/" data-page="roster">Roster</a><a href="/announcements/" data-page="announcements">Announcements</a><a href="/admin/" data-page="admin" class="active" aria-current="page">Admin</a></div>
+    </nav>
+
+<main class="workspace portal-workspace"><section class="intro"><div><p class="eyebrow">MANAGEMENT</p><h1>Admin access<span>.</span></h1><p>Restricted to authorized Rising Sun Customs management.</p></div></section><section class="portal-card admin-login"><h2>Sign in with Discord</h2><p class="hint">Your server membership and administrator roles are verified before you can edit any settings.</p><div id="login-status" role="status">Checking login availability…</div><a href="/auth/discord/login" id="discord-login" class="button primary" hidden>Continue with Discord</a><a href="/" class="button secondary">Return to invoice builder</a></section></main></body></html>
