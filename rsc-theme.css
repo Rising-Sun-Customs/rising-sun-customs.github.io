@@ -146,7 +146,10 @@ body[data-rsc-experience="public"] .community-card{padding:26px}
 .studio-price-filters h2{font-size:1rem;margin-bottom:14px}
 .studio-price-filters .community-toolbar{display:flex;flex-direction:column;margin:0;gap:12px}
 .studio-price-filters .community-toolbar input,.studio-price-filters .community-toolbar select{min-width:0;width:100%}
-.studio-price-grid{margin:0!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-items:start;gap:12px!important}
+/* Public price cards pack vertically instead of reserving the height of the adjacent card. */
+.studio-price-grid{margin:0!important;display:block!important;min-width:0;column-count:2;column-gap:12px!important}
+.studio-price-grid>.community-card{display:inline-block;width:100%;vertical-align:top;break-inside:avoid;page-break-inside:avoid;margin:0 0 12px}
+.studio-price-grid:has(>:only-child){column-count:1}
 .studio-price-grid .community-card{padding:20px!important}
 .studio-price-grid .community-card h2{font-size:1.09rem;padding-bottom:10px;border-bottom:1px solid #333139;margin-bottom:0}
 .community-price{border-top:1px solid #2c2b32;padding:12px 0;color:#e6e3ea}
@@ -337,7 +340,8 @@ html.rsc-preloading body>#rsc-preloader{display:grid!important}
  .studio-storefront-hero h1{font-size:clamp(2.5rem,11vw,3.9rem)}
  .studio-storefront-hero p{font-size:.93rem}
  .studio-membership-feature{flex-direction:column;align-items:flex-start;gap:17px;padding:22px}
- .studio-resource-grid,.studio-price-grid,.studio-launch-grid,.studio-updates-grid,.portal-grid,.guide-grid{grid-template-columns:1fr!important}
+ .studio-resource-grid,.studio-launch-grid,.studio-updates-grid,.portal-grid,.guide-grid{grid-template-columns:1fr!important}
+ .studio-price-grid{column-count:1}
  .studio-workrail .portal-nav-inner.mobile-open{grid-template-columns:1fr}
  .studio-work-welcome{padding:22px!important}
  .community-form{grid-template-columns:1fr;padding:18px}
