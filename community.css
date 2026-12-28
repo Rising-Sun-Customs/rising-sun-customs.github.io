@@ -7,3 +7,4 @@
 #employee-account{font-size:13px;color:#a6aab7;margin-right:8px}
 @media(max-width:1200px){.portal-nav-inner>a,.nav-group>summary{padding-left:10px;padding-right:10px}}
 @media(max-width:740px){#employee-account{display:none}.topbar .header-actions{flex-wrap:wrap}}
+.remember-option{display:flex;align-items:center;justify-content:center;gap:9px;color:#b6bac6;font-size:14px;margin:0 0 14px}.remember-option input{accent-color:#ed343b;width:16px;height:16px}

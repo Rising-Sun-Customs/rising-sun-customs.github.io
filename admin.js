@@ -1,32 +1,30 @@
 "use strict";
 const $=id=>document.getElementById(id), el=(tag,cls='',text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const clone=x=>structuredClone(x);
-const sections=[['catalog','Service catalog','catalog','categories'],['discounts','Discounts','catalog','discounts'],['handbook','Employee handbook','portal','handbook'],['guides','Guides',null,null],['partners','Business partners','portal','partners'],['tiers','Partner tiers','portal','tiers'],['materials','Material rates','portal','materials'],['shop','Shop information','portal','shop'],['flyers','Flyers','portal','flyers'],['sheets','Google Sheet sources','portal','sheets'],['announcements','Announcements',null,null],['metadata','Catalog metadata','catalog',null],['audit','Activity log',null,null]];
-const desc={catalog:'Edit categories, services, prices, descriptions, quantities and blocked discount IDs. Use * to exclude all discounts.',discounts:'Manage discount definitions, percentages and rates. Category and item exclusions are under Service catalog.',guides:'Create, preview, publish or unpublish Markdown training guides.',handbook:'Update the employee handbook and its sections.',partners:'Manage businesses and their external roster links.',tiers:'Manage partner tiers and discount percentages.',materials:'Whole-dollar purchase rates per 1,000 materials.',shop:'Edit radio, shop location, labor fees, uniforms and collection locations.',flyers:'Update image URLs, descriptions and archive status.',sheets:'Configure the read-only Google Sheet sources; edit the records directly in Google Sheets.',metadata:'Edit catalog business, currency and source metadata.',audit:'Review management changes and announcement publications.',announcements:'Publish a notice to the employee portal and the configured Discord channel.'};
+const sections=[['catalog','Service catalog','catalog','categories'],['discounts','Discounts','catalog','discounts'],['handbook','Employee handbook','portal','handbook'],['guides','Guides',null,null],['partners','Business partners','portal','partners'],['tiers','Partner tiers','portal','tiers'],['materials','Material rates','portal','materials'],['shop','Shop information','portal','shop'],['flyers','Flyers','portal','flyers'],['sheets','Google Sheet sources','portal','sheets'],['announcements','Announcements',null,null],['metadata','Catalog metadata','catalog',null],['audit','Activity log',null,null],['sessions','Session management',null,null]];
+const desc={sessions:'Review active sessions, their expiry and permission checks. Revoke a session or all sessions for an account.',catalog:'Edit categories, services, prices, descriptions, quantities and blocked discount IDs. Use * to exclude all discounts.',discounts:'Manage discount definitions, percentages and rates. Category and item exclusions are under Service catalog.',guides:'Create, preview, publish or unpublish Markdown training guides.',handbook:'Update the employee handbook and its sections.',partners:'Manage businesses and their external roster links.',tiers:'Manage partner tiers and discount percentages.',materials:'Whole-dollar purchase rates per 1,000 materials.',shop:'Edit radio, shop location, labor fees, uniforms and collection locations.',flyers:'Update image URLs, descriptions and archive status.',sheets:'Configure the read-only Google Sheet sources; edit the records directly in Google Sheets.',metadata:'Edit catalog business, currency and source metadata.',audit:'Review management changes and announcement publications.',announcements:'Publish a notice to the employee portal and the configured Discord channel.'};
 const communitySections=[["events","Event calendar"],["vehicles","Vehicle reference"],["changelog","Changelog"],["faq","Frequently asked questions"],["leaderboards","Leaderboards"],["publicRoster","Public roster"],["applications","Application form"],["membership","Public membership information"],["submissions","Submission inbox"]];
 sections.push(...communitySections.map(([id,title])=>[id,title,null,null]));communitySections.forEach(([id,title])=>desc[id]="Manage "+title.toLowerCase()+".");
 let docs,current='catalog',draft,mode='form',dirty=false,webhookConfigured=false;
 function button(t,fn,primary=false){const b=el('button','button '+(primary?'primary':'secondary'),t);b.type='button';b.onclick=fn;return b}
 function status(s){$('admin-status').textContent=s}
 const cfg=window.RSC_SUPABASE;
-let sb,discordToken=null;
-const TOKEN_KEY="rsc.discord.provider";
+let sb;
 async function api(path,opts={}){
- const {data:{session},error}=await sb.auth.getSession();
- if(error||!session)throw Error("Sign in with Discord.");
- const token=session.provider_token||discordToken;
- if(!token)throw Error("Discord session expired. Sign in again.");
  let action=path.split("/").at(-1),body={};
  if(opts.body)body=JSON.parse(opts.body);
  if(action==="catalog"||action==="portal"){body.key=action;action="save"}
  else if(action==="announcements"&&opts.method==="POST")action="publish";
- const r=await fetch(cfg.url+"/functions/v1/rsc-admin",{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json",apikey:cfg.publishableKey,Authorization:"Bearer "+session.access_token,"x-discord-token":token},body:JSON.stringify({...body,action})});
- let j;try{j=await r.json()}catch{throw Error("Supabase returned an invalid response. Check that rsc-admin is deployed.")}
- if(!r.ok)throw Error(j.error||"Request failed (HTTP "+r.status+").");return j;
+ try{return await rscSessionRequest(sb,action,body,true)}
+ catch(e){if(e.status===401&&action!=="end_session")showLogin(e.message);throw e}
 }
-async function signin(){try{if(sb){await sb.auth.signOut({scope:"local"});sessionStorage.removeItem(TOKEN_KEY);discordToken=null;const {error}=await sb.auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read",redirectTo:new URL("./",location.href).href,queryParams:{prompt:"consent"}}});if(error)throw error}}catch(e){$("admin-account").textContent=e.message}}
-async function signout(){if(dirty&&!confirm("Discard unsaved changes?"))return;dirty=false;discordToken=null;sessionStorage.removeItem(TOKEN_KEY);await sb.auth.signOut({scope:"local"});location.replace(new URL("./",location.href))}
-function showLogin(msg){$("admin-layout").hidden=true;$("admin-account").textContent=msg;$("admin-auth-actions").replaceChildren(button("Sign in with Discord",signin,true));}
+async function signin(remember=false){try{if(sb){
+ try{await rscSessionRequest(sb,"end_session",{},true)}catch{}
+ await sb.auth.signOut({scope:"local"});RSCStorage.clearProvider();RSCStorage.setRemember(remember);
+ const {error}=await sb.auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read",redirectTo:new URL("./",location.href).href,queryParams:{prompt:"consent"}}});if(error)throw error
+ }}catch(e){$("admin-account").textContent=e.message}}
+async function signout(){if(dirty&&!confirm("Discard unsaved changes?"))return;dirty=false;try{await rscSessionRequest(sb,"end_session",{},true)}catch{}RSCStorage.clearProvider();await sb.auth.signOut({scope:"local"});location.replace(new URL("./",location.href))}
+function showLogin(msg){$("admin-layout").hidden=true;$("admin-account").textContent=msg;const label=el("label","remember-option"),check=el("input");check.type="checkbox";check.checked=RSCStorage.remember();label.append(check,document.createTextNode(" Remember me on this device"));$("admin-auth-actions").replaceChildren(label,button("Sign in with Discord",()=>signin(check.checked),true));}
 function label(k){return String(k).replace(/([a-z])([A-Z])/g,'$1 $2').replace(/[-_]/g,' ').replace(/^./,s=>s.toUpperCase())}
 function changed(){dirty=true}
 function setSection(id){if(dirty&&!confirm('Discard unsaved changes?'))return;current=id;mode='form';dirty=false;status('');const s=sections.find(x=>x[0]===id);draft=s[2]?clone(s[3]?docs[s[2]].data[s[3]]:Object.fromEntries(Object.entries(docs.catalog.data).filter(([k])=>!['categories','discounts'].includes(k)))):null;render()}
@@ -38,7 +36,7 @@ function objectFields(parent,obj,path){for(const [k,v] of Object.entries(obj)){p
 function parseEditor(){if(mode==='json')draft=JSON.parse($('json-editor').value)}
 async function save(){const s=sections.find(x=>x[0]===current);try{parseEditor();let full=clone(docs[s[2]].data);if(s[3])full[s[3]]=draft;else full={...full,...draft};status('Saving shared settings…');const result=await api('/api/admin/'+s[2],{method:'PUT',body:JSON.stringify({data:full,revision:docs[s[2]].revision})});docs[s[2]]=result;dirty=false;status('Saved. All employees will see the updated JSON on their next load.')}catch(e){status(e.message)}}
 function download(){const s=sections.find(x=>x[0]===current);const b=new Blob([JSON.stringify(docs[s[2]].data,null,2)],{type:'application/json'});const a=el('a');a.href=URL.createObjectURL(b);a.download=s[2]==='catalog'?'catalog.json':'portal-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
-function render(){const s=sections.find(x=>x[0]===current);$('admin-menu').replaceChildren(...sections.map(x=>{const b=button(x[1],()=>setSection(x[0]));b.className=x[0]===current?'active':'';b.setAttribute('aria-pressed',String(x[0]===current));return b}));$('admin-title').textContent=s[1];$('admin-subtitle').textContent=desc[current];$('admin-actions').replaceChildren();$('admin-content').replaceChildren();if(communitySections.some(x=>x[0]===current)){renderCommunityAdmin(current,$('admin-content'),api,status);return}if(current==='announcements'){renderAnnouncements();return}if(current==='guides'){renderGuideAdmin();return}if(current==='audit'){renderAudit();return}
+function render(){const s=sections.find(x=>x[0]===current);$('admin-menu').replaceChildren(...sections.map(x=>{const b=button(x[1],()=>setSection(x[0]));b.className=x[0]===current?'active':'';b.setAttribute('aria-pressed',String(x[0]===current));return b}));$('admin-title').textContent=s[1];$('admin-subtitle').textContent=desc[current];$('admin-actions').replaceChildren();$('admin-content').replaceChildren();if(communitySections.some(x=>x[0]===current)){renderCommunityAdmin(current,$('admin-content'),api,status);return}if(current==='announcements'){renderAnnouncements();return}if(current==='guides'){renderGuideAdmin();return}if(current==='audit'){renderAudit();return}if(current==='sessions'){renderSessions();return}
  $('admin-actions').append(button(mode==='form'?'JSON editor':'Form editor',()=>{try{parseEditor();mode=mode==='form'?'json':'form';render()}catch(e){status('Invalid JSON: '+e.message)}}),button('Export file',download),button('Save changes',save,true));
  if(mode==='json'){const t=el('textarea','admin-json');t.id='json-editor';t.setAttribute('aria-label','JSON editor');t.spellcheck=false;t.value=JSON.stringify(draft,null,2);t.oninput=changed;$('admin-content').append(t)}else if(Array.isArray(draft)){$('admin-content').append(node(s[3],draft,x=>draft=x,[s[3]]))}else objectFields($('admin-content'),draft,[s[3]||'metadata']);
 }
@@ -60,20 +58,42 @@ async function renderGuideAdmin(){
  listDraw();if(guides.length)open(guides[0]);else editor.append(el("p","hint","Select New guide to get started."));
 }
 async function renderAudit(){const out=$("admin-content");out.append(el("p","hint","Loading activity…"));try{const {entries}=await api("/api/admin/audit");if(current!=="audit")return;out.replaceChildren();if(!entries.length)out.append(el("p","hint","No management activity yet."));for(const a of entries){const c=el("div","admin-node");c.append(el("strong",null,a.actor_name+" · "+a.action),el("p",null,a.target),el("p","hint",new Date(a.created_at).toLocaleString()));out.append(c)}}catch(e){out.textContent=e.message}}
+async function renderSessions(){
+ const out=$("admin-content"),toolbar=el("div","session-toolbar"),list=el("div","session-list"),filter=el("select");
+ filter.append(new Option("Active sessions","active"),new Option("All sessions","all"));
+ let offset=0,request=0;
+ const prev=button("Previous",()=>{offset=Math.max(0,offset-50);load()}),next=button("Next",()=>{offset+=50;load()}),refresh=button("Refresh",()=>load());
+ toolbar.append(filter,refresh,prev,next);out.append(el("p","hint","Employees: 24-hour session / 30-minute Discord checks. Management: 12-hour session / 5-minute checks. Revoking requires a new Discord sign-in; it does not permanently ban the user."),toolbar,list);
+ filter.onchange=()=>{offset=0;load()};
+ const date=v=>v?new Date(v).toLocaleString():"—";
+ async function load(){const id=++request;list.textContent="Loading sessions…";try{
+  const result=await api("/api/admin/sessions",{method:"POST",body:JSON.stringify({active:filter.value==="active",offset})});
+  if(current!=="sessions"||id!==request)return;
+  list.replaceChildren();prev.disabled=offset===0;next.disabled=result.entries.length<50;
+  for(const row of result.entries){
+   const c=el("section","admin-node session-card"),self=row.session_id===result.currentSession,ended=!!row.revoked_at||new Date(row.expires_at)<=new Date();
+   const title=el("h3","",row.display_name||"Unverified account");c.append(title,el("p","hint",(self?"Current session · ":"")+(row.is_admin?"Management":"Employee")+" · "+(row.revoked_at?"Revoked":ended?"Expired":!row.verified_at?"Unverified":new Date(row.recheck_at)<=new Date()?"Reverification due":"Active")));
+   const details=el("dl","session-details");
+   for(const [k,v] of [["Discord ID",row.discord_id||"—"],["Signed in",date(row.created_at)],["Last activity",date(row.last_seen_at)],["Expires",date(row.expires_at)],["Next permission check",date(row.recheck_at)]])details.append(el("dt","",k),el("dd","",v));
+   c.append(details);
+   const actions=el("div","admin-row-actions");
+   const revoke=async(all,b)=>{if(!confirm(all?"Revoke every RSC session for this account?":"Revoke this RSC session?"))return;b.disabled=true;try{const r=await api("/api/admin/revoke_session",{method:"POST",body:JSON.stringify(all?{userId:row.user_id}:{sessionId:row.session_id})});status(r.count+" session(s) revoked.");if(self){await signout();return}await load()}catch(e){status(e.message)}finally{b.disabled=false}};
+   if(!ended){const b=button("Revoke session",()=>revoke(false,b));actions.append(b)}
+   const all=button("Revoke all for account",()=>revoke(true,all));actions.append(all);c.append(actions);list.append(c)
+  }
+  if(!result.entries.length)list.append(el("p","hint","No sessions found."));
+ }catch(e){if(id===request)list.textContent=e.message}}
+ load();
+}
 (async()=>{
  try{
  if(!window.supabase||!cfg)throw Error("Supabase client unavailable. Reload the page.");
- sb=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{flowType:"pkce",storage:window.sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- sb.auth.onAuthStateChange((event,session)=>{
-   if(session?.provider_token){discordToken=session.provider_token;sessionStorage.setItem(TOKEN_KEY,JSON.stringify({uid:session.user.id,token:discordToken}))}
-   if(event==="SIGNED_OUT"){discordToken=null;sessionStorage.removeItem(TOKEN_KEY)}
- });
+ sb=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{flowType:"pkce",storage:RSCStorage.adapter,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ sb.auth.onAuthStateChange((event,session)=>{if(session?.provider_token)RSCStorage.saveProvider(session);if(event==="SIGNED_OUT")RSCStorage.clearProvider()});
  const {data:{session},error}=await sb.auth.getSession();
  if(error)throw error;
  if(!session){showLogin("Sign in using a Discord account with an authorized RSC management role.");return}
- const remembered=JSON.parse(sessionStorage.getItem(TOKEN_KEY)||"null");
- discordToken=session.provider_token||(remembered?.uid===session.user.id?remembered.token:null);
- if(!discordToken){showLogin("Discord authorization has expired. Sign in again.");return}
+ RSCStorage.saveProvider(session);
  const r=await api("/api/admin/settings");docs={catalog:r.catalog,portal:r.portal};webhookConfigured=r.webhookConfigured;
  $("admin-account").textContent="Signed in as "+r.name+" · Discord management role verified";
  $("admin-auth-actions").replaceChildren(button("Sign out of Discord",signout));
