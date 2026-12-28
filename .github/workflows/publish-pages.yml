@@ -1,0 +1,92 @@
+name: Publish RSC portal
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Choose deploy or announce
+        type: choice
+        options:
+          - deploy
+          - announce
+        default: deploy
+      title:
+        description: Announcement title (required for announce)
+        type: string
+      message:
+        description: Announcement message (required for announce)
+        type: string
+
+permissions:
+  contents: read
+concurrency:
+  group: rsc-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: read
+    outputs:
+      created: ${{ steps.announcement.outputs.created }}
+      filename: ${{ steps.announcement.outputs.filename }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Create announcement JSON
+        id: announcement
+        if: github.event_name == 'workflow_dispatch' && inputs.mode == 'announce'
+        env:
+          ANNOUNCEMENT_TITLE: ${{ inputs.title }}
+          ANNOUNCEMENT_BODY: ${{ inputs.message }}
+        run: python3 scripts/pages.py create
+      - name: Validate and build static portal
+        run: python3 scripts/pages.py build
+      - name: Commit new announcement
+        if: steps.announcement.outputs.created == 'true'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ANNOUNCEMENT_FILE: ${{ steps.announcement.outputs.filename }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "announcements/$ANNOUNCEMENT_FILE" announcements/index.json
+          git commit -m "Publish RSC announcement"
+          git push origin "HEAD:$DEFAULT_BRANCH"
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+  discord:
+    if: needs.build.outputs.created == 'true'
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: Deliver announcement to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+          ANNOUNCEMENT_FILE: ${{ needs.build.outputs.filename }}
+        run: python3 scripts/pages.py notify

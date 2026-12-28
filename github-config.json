@@ -1,0 +1,5 @@
+{
+  "repository": "rising-sun-customs/rising-sun-customs.github.io",
+  "branch": "main",
+  "workflow": "publish-pages.yml"
+}

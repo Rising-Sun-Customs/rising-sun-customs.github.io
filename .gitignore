@@ -1,5 +1,5 @@
-dist/
-node_modules/
-
 .env
-.env.local
+.env.*
+_site/
+__pycache__/
+*.pyc

@@ -1,4 +1,5 @@
 "use strict";
+const SITE_BASE = new URL(".", document.currentScript.src);
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e};
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -20,8 +21,8 @@ function restoreInvoiceState(){
  $("custom-percent").value=Math.max(0,Math.min(100,Number(state.custom)||0));
 }
 function categoryHref(id){
- if(id==="all")return "/";
- return defaults.categories.some(c=>c.id===id)&&/^[a-z0-9-]+$/.test(id)?"/invoice-"+id+".html":"/?category="+encodeURIComponent(id);
+ if(id==="all")return SITE_BASE.href;
+ return defaults.categories.some(c=>c.id===id)&&/^[a-z0-9-]+$/.test(id)?SITE_BASE.href+"?category="+encodeURIComponent(id):SITE_BASE.href+"?category="+encodeURIComponent(id);
 }
 function getPageCategory(){
  const id=document.body.dataset.category||new URLSearchParams(location.search).get("category")||"all";
@@ -86,7 +87,7 @@ function renderServices(){
    check.onchange=()=>{if(check.checked)selected.set(i.id,1);else selected.delete(i.id);renderServices();renderInvoice();};
    const details=el("span","service-details");details.append(el("span","service-name",i.name));if(i.description&&i.description!==i.name)details.append(el("small","service-description",i.description));label.append(check,details);row.append(label);
    if(i.quantity){const qty=el("input","qty");qty.type="number";qty.min="1";qty.max="999";qty.value=selected.get(i.id)||1;qty.setAttribute("aria-label",i.name+" quantity");qty.onchange=()=>{const n=Math.max(1,Math.min(999,Math.floor(Number(qty.value)||1)));selected.set(i.id,n);renderServices();renderInvoice()};row.append(qty)}
-   if(i.price===null){const b=el("button","price-button","Set price");b.onclick=()=>location.href="/admin/";row.append(b)}else {const pricing=el("div","service-price"),unit=unitPrice(i,activeDiscount()); if(unit!==i.price) pricing.append(el("small","old-price",itemPrice(i.price)));pricing.append(el("span",unit===0?"price free-price":"price",itemPrice(unit)));if(blockedBy(i,activeDiscount()))pricing.append(el("small","excluded-label","Excluded"));else if(unit>i.price)pricing.append(el("small","rate-warning","Check rate"));row.append(pricing)}
+   if(i.price===null){const b=el("button","price-button","Set price");b.onclick=()=>location.href=new URL("admin/",SITE_BASE).href;row.append(b)}else {const pricing=el("div","service-price"),unit=unitPrice(i,activeDiscount()); if(unit!==i.price) pricing.append(el("small","old-price",itemPrice(i.price)));pricing.append(el("span",unit===0?"price free-price":"price",itemPrice(unit)));if(blockedBy(i,activeDiscount()))pricing.append(el("small","excluded-label","Excluded"));else if(unit>i.price)pricing.append(el("small","rate-warning","Check rate"));row.append(pricing)}
    group.append(row);
   }
   root.append(group);
@@ -230,7 +231,7 @@ function renderDiscountEditor(){
 }
 function download(data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));const a=el("a");a.href=url;a.download="catalog.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function init(){
- try{const r=await fetch("/catalog.json",{cache:"no-store"});if(!r.ok)throw Error("Could not load catalog.json");defaults=validate(await r.json());catalog=clone(defaults);
+ try{const r=await fetch(new URL("catalog.json",SITE_BASE),{cache:"no-store"});if(!r.ok)throw Error("Could not load catalog.json");defaults=validate(await r.json());catalog=clone(defaults);
 
  category=getPageCategory();
 
