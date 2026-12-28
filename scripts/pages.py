@@ -7,11 +7,12 @@ out=root/'_site'
 parser=argparse.ArgumentParser(description="Build RSC Pages with the shared preloader.")
 parser.add_argument("--install-preloader",action="store_true",help="Also add the shared preloader tags to source HTML files for direct/branch hosting.")
 args=parser.parse_args()
-PRELOADER_TAGS='<link rel="stylesheet" href="/preloader.css?v=1"><script src="/preloader.js?v=1"></script>'
+PRELOADER_TAGS='<link rel="stylesheet" href="/preloader.css?v=2"><script src="/preloader.js?v=2"></script>'
 def install_preloader(path):
  html=path.read_text(encoding="utf-8")
- if re.search(r'<script\b[^>]*\bsrc\s*=\s*["\']/preloader\.js(?:\?[^"\']*)?["\']',html,re.I):
-  return
+ # Replace old tags, including manually added relative references, rather than leaving cached v1.
+ html=re.sub(r"""<script\b(?=[^>]*\bsrc\s*=\s*["'](?:[./]*)preloader\.js(?:\?[^"']*)?["'])[^>]*>\s*</script\s*>""","",html,flags=re.I)
+ html=re.sub(r"""<link\b(?=[^>]*\bhref\s*=\s*["'](?:[./]*)preloader\.css(?:\?[^"']*)?["'])[^>]*>""","",html,flags=re.I)
  html,n=re.subn(r'(<head(?:\s[^>]*)?>)',lambda m:m.group(1)+PRELOADER_TAGS,html,count=1,flags=re.I)
  if not n: raise ValueError(f"Unable to find head in {path}")
  path.write_text(html,encoding="utf-8")

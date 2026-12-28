@@ -3,9 +3,10 @@
   "use strict";
   const html = document.documentElement;
   if (window.RSCPreloader) return;
-  const MINIMUM = 300, MAXIMUM = 10000, FADE = 260;
+  const MINIMUM = 800, MAXIMUM = 10000, FADE = 260;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let active = false, closing = false, started = 0, overlay, timer, release, observer;
+  let active = false, closing = false, visibleSince = null, overlay, timer, release, observer;
+  let paintGeneration = 0, paintPending = false;
   let guideRoute = location.pathname;
   let domReady = document.readyState !== "loading";
 
@@ -53,10 +54,29 @@
     overlay.setAttribute("aria-live", "polite");
     overlay.innerHTML = '<div class="rsc-preloader-inner"><img class="rsc-preloader-logo" src="/rsc-logo.png" alt="" width="144" height="144"><p class="rsc-preloader-brand">RISING SUN <span>CUSTOMS</span></p><div class="rsc-preloader-track" aria-hidden="true"></div><p class="rsc-preloader-status">Loading…</p></div>';
     document.body.prepend(overlay);
+    markPaint();
+  }
+  function markPaint() {
+    if (!active || !overlay || paintPending || visibleSince !== null || document.visibilityState === "hidden") return;
+    paintPending = true;
+    const generation = paintGeneration;
+    // Start the minimum display timer AFTER the browser has had a chance to paint.
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        if (generation !== paintGeneration || !active) return;
+        paintPending = false;
+        if (document.visibilityState === "hidden") return;
+        visibleSince = performance.now();
+        check();
+      });
+    });
   }
   function cleanup() {
     clearTimeout(timer);
     clearTimeout(release);
+    paintGeneration++;
+    paintPending = false;
+    visibleSince = null;
     html.classList.remove("rsc-preloading");
     overlay?.remove();
     overlay = undefined;
@@ -70,7 +90,8 @@
   }
   function finish(force = false) {
     if (!active || closing) return;
-    const remaining = reducedMotion.matches ? 0 : Math.max(0, MINIMUM - (performance.now() - started));
+    if (!force && visibleSince === null) { markPaint(); return; }
+    const remaining = Math.max(0, MINIMUM - (performance.now() - (visibleSince ?? performance.now())));
     if (!force && remaining) {
       clearTimeout(release);
       release = setTimeout(() => { if (ready()) finish(); }, remaining);
@@ -84,22 +105,26 @@
     release = setTimeout(cleanup, FADE);
   }
   function check() {
-    if (!active) {
-      const guide = byId("guide-page");
-      if (guide && location.pathname !== guideRoute) {
-        guideRoute = location.pathname;
-        if (!ready()) start();
-      }
+    const guide = byId("guide-page");
+    if (guide && location.pathname !== guideRoute) {
+      guideRoute = location.pathname;
+      // Restart even if the guide was immediately available from cache.
+      if (active) cleanup();
+      start();
       return;
     }
+    if (!active) return;
     mount();
+    markPaint();
     if (ready()) finish();
   }
   function start() {
     if (active) return;
     active = true;
     closing = false;
-    started = performance.now();
+    visibleSince = null;
+    paintPending = false;
+    paintGeneration++;
     html.classList.add("rsc-preloading");
     if (!observer) {
       observer = new MutationObserver(check);
@@ -114,7 +139,16 @@
   window.RSCPreloader = Object.freeze({ start, finish: () => finish(true) });
   document.addEventListener("DOMContentLoaded", () => { domReady = true; check(); }, { once: true });
   window.addEventListener("load", check, { once: true });
-  window.addEventListener("pageshow", event => { if (event.persisted) cleanup(); });
+  window.addEventListener("pagehide", () => { if (active) cleanup(); });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) {
+      cleanup();
+      domReady = true;
+      guideRoute = location.pathname;
+      start();
+    }
+  });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "hidden") check(); });
   window.addEventListener("popstate", () => { if (byId("guide-page")) check(); });
   start();
 })();
