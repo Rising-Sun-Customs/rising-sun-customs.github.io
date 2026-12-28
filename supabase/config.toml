@@ -1,4 +1,0 @@
-project_id = "hwyhiooyhsamzibbyega"
-
-[functions.rsc-admin]
-verify_jwt = false

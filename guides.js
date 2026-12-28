@@ -9,8 +9,9 @@ function internal(text,path,cl){const a=e("a",cl,text);a.href=path;a.addEventLis
 function error(msg){root.replaceChildren(e("div","guide-error",msg),internal("Back to guides","/guides/","button secondary"))}
 let request=0;
 async function load(){const id=++request,r=route();root.replaceChildren(e("p","hint","Loading guides…"));
- if(r.kind==="not-found"){document.title="RSC | Page not found";root.replaceChildren(e("h1","","Page not found"),e("p","hint","The requested page does not exist."));const home=e("a","button secondary","Return to invoice builder");home.href="/";root.append(home);return}
+ if(r.kind==="not-found"){document.title="RSC | Page not found";root.replaceChildren(e("h1","","Page not found"),e("p","hint","The requested page does not exist."));const home=e("a","button secondary","Return to invoice builder");home.href="/dashboard/";root.append(home);return}
  try{
+ await RSCAuth.requireEmployee();
  if(r.kind==="list"){const rows=await rscPublic("rsc_guides","select=slug,title,summary,category,updated_at&published=eq.true&order=category.asc,title.asc");if(id!==request)return;directory(rows)}
  else{if(!slugPattern.test(r.slug))return error("Guide not found.");const rows=await rscPublic("rsc_guides","select=slug,title,summary,category,body,updated_at&published=eq.true&slug=eq."+encodeURIComponent(r.slug));if(id!==request)return;if(!rows.length)return error("Guide not found or not published.");article(rows[0])}
  }catch(err){if(id===request)error("Guides are unavailable: "+err.message)}

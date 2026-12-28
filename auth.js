@@ -1,0 +1,23 @@
+"use strict";
+(()=>{
+const cfg=window.RSC_SUPABASE;
+const key="rsc.discord.provider";
+let sb,token,sessionPromise,employeePromise;
+function client(){if(!window.supabase)throw Error("Discord sign-in unavailable. Reload.");if(!sb){sb=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{flowType:"pkce",storage:sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});sb.auth.onAuthStateChange((event,s)=>{if(s?.provider_token){token=s.provider_token;sessionStorage.setItem(key,JSON.stringify({uid:s.user.id,token}))}if(event==="SIGNED_OUT"){token=null;sessionStorage.removeItem(key)}})}return sb}
+async function session(){if(!sessionPromise)sessionPromise=(async()=>{const {data,error}=await client().auth.getSession();if(error||!data.session)return null;const s=data.session;let saved;try{saved=JSON.parse(sessionStorage.getItem(key)||"null")}catch{};token=s.provider_token||(saved?.uid===s.user.id?saved.token:null);return s})();return sessionPromise}
+async function api(action,data={},privateCall=false){
+ const headers={"Content-Type":"application/json",apikey:cfg.publishableKey};
+ if(privateCall){await session();const {data:{session:s}}=await client().auth.getSession();if(!s||!token)throw Error("Sign in with Discord.");headers.Authorization="Bearer "+s.access_token;headers["x-discord-token"]=token}
+ const res=await fetch(cfg.url+"/functions/v1/rsc-admin",{method:"POST",headers,body:JSON.stringify({...data,action}),cache:"no-store"});let j;try{j=await res.json()}catch{throw Error("Server unavailable. Try again later.")}if(!res.ok)throw Error(j.error||"Request failed.");return j
+}
+async function signin(){const c=client();await c.auth.signOut({scope:"local"});sessionStorage.removeItem(key);sessionStorage.setItem("rsc.return",location.pathname+location.search);const returnTo=location.origin+"/dashboard/";const {error}=await c.auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read",redirectTo:returnTo,queryParams:{prompt:"consent"}}});if(error)throw error}
+async function signout(){sessionStorage.removeItem(key);sessionStorage.removeItem("rsc.invoice.session.v1");sessionStorage.removeItem("rsc.materials.session.v1");await client().auth.signOut({scope:"local"});location.replace("/")}
+function lockMessage(message){document.body.classList.add("rsc-locked");let panel=document.getElementById("rsc-lock");if(!panel){panel=document.createElement("main");panel.id="rsc-lock";panel.className="workspace";document.body.prepend(panel)}panel.replaceChildren();const card=document.createElement("section");card.className="auth-card";const img=document.createElement("img");img.src="/rsc-logo.png";img.alt="RSC";const title=document.createElement("h1");title.textContent="Employee access";const p=document.createElement("p");p.textContent=message;const b=document.createElement("button");b.className="button primary";b.textContent="Sign in with Discord";b.onclick=()=>signin().catch(e=>p.textContent=e.message);const a=document.createElement("a");a.href="/";a.className="button secondary";a.textContent="Customer website";card.append(img,title,p,b,a);panel.append(card)}
+async function requireEmployee(){if(!employeePromise)employeePromise=(async()=>{try{const actor=await api("session",{},true);const target=sessionStorage.getItem("rsc.return");if(location.pathname==="/dashboard/"&&target){sessionStorage.removeItem("rsc.return");if(target.startsWith("/")&&!target.startsWith("//")&&target!==location.pathname){location.replace(target);return actor}}
+ document.body.classList.remove("rsc-locked");document.getElementById("rsc-lock")?.remove();const a=document.querySelector("[data-page=admin]");if(a&&!actor.admin)a.hidden=true;const out=document.getElementById("employee-account");if(out){out.textContent=actor.name;const b=document.createElement("button");b.className="button secondary";b.textContent="Sign out";b.onclick=()=>signout();out.after(b)}return actor}catch(e){lockMessage(e.message);throw e}})();return employeePromise}
+window.RSCAuth={api,requireEmployee,signin,signout};
+window.rscDocument=async key=>{await requireEmployee();return api("employee_document",{key},true)};
+window.rscPublic=async(table,query)=>{await requireEmployee();if(table==="rsc_guides"){const slug=new URLSearchParams(query).get("slug");return api("employee_guides",slug?{slug:slug.replace(/^eq\./,"")}: {},true)}if(table==="rsc_announcements")return api("employee_announcements",{},true);throw Error("Access denied")};
+if(document.body.classList.contains("rsc-locked"))requireEmployee().catch(()=>{});
+window.addEventListener("pageshow",e=>{if(e.persisted&&document.body.dataset.access==="employee")location.reload()});
+})();

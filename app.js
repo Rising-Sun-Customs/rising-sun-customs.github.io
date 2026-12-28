@@ -21,8 +21,8 @@ function restoreInvoiceState(){
  $("custom-percent").value=Math.max(0,Math.min(100,Number(state.custom)||0));
 }
 function categoryHref(id){
- if(id==="all")return SITE_BASE.href;
- return defaults.categories.some(c=>c.id===id)&&/^[a-z0-9-]+$/.test(id)?SITE_BASE.href+"?category="+encodeURIComponent(id):SITE_BASE.href+"?category="+encodeURIComponent(id);
+ if(id==="all")return "/invoice/";
+ return defaults.categories.some(c=>c.id===id)&&/^[a-z0-9-]+$/.test(id)?"/invoice/?category="+encodeURIComponent(id):"/invoice/?category="+encodeURIComponent(id);
 }
 function getPageCategory(){
  const id=document.body.dataset.category||new URLSearchParams(location.search).get("category")||"all";
@@ -231,7 +231,7 @@ function renderDiscountEditor(){
 }
 function download(data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));const a=el("a");a.href=url;a.download="catalog.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 async function init(){
- try{let source;try{source=await rscDocument("catalog")}catch(e){const r=await fetch(new URL("catalog.json",SITE_BASE));if(!r.ok)throw e;source=await r.json();const notice=el("p","portal-banner","Live catalog unavailable — showing bundled prices. Verify before invoicing.");document.querySelector(".intro").after(notice)}defaults=validate(source);catalog=clone(defaults);
+ try{await RSCAuth.requireEmployee();const source=await rscDocument("catalog");defaults=validate(source);catalog=clone(defaults);
 
  category=getPageCategory();
 

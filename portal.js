@@ -6,7 +6,7 @@ const clone = x => JSON.parse(JSON.stringify(x));
 const money = n => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(n);
 const number = n => new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(n);
 const PAGES = { roster:["Employee Roster","View the live technician roster, grouped by department."], announcements:["Announcements","Latest notices from Rising Sun Customs management."], handbook: ["Employee Handbook", "Employee rules, expectations and benefits."], partners: ["Business Partners", "Partner businesses, discount tiers and external rosters."], materials: ["Materials Calculator", "Calculate material purchase payouts using current rates."], memberships: ["Current Memberships", "Look up membership holders and their membership records."], "work-logs": ["Membership Work Logs", "Review logged repairs and services completed for members."], shop: ["Shop Information", "Quick reference for daily workshop operations."], flyers: ["Flyers", "Browse promotional artwork, its intended use and shareable image links."] };
-const PAGE_URLS = {roster:"/roster/",announcements:"/announcements/","handbook": "/employee-handbook/", "partners": "/partners/", "materials": "/materials-calculator/", "memberships": "/current-memberships/", "work-logs": "/membership-work-logs/", "shop": "/shop-information/", "flyers": "/flyers/"};
+const PAGE_URLS = {roster:"/employee-roster/",announcements:"/announcements/","handbook": "/employee-handbook/", "partners": "/partners/", "materials": "/materials-calculator/", "memberships": "/current-memberships/", "work-logs": "/membership-work-logs/", "shop": "/shop-information/", "flyers": "/flyers/"};
 let data, defaults, draft, page, quantities = new Map(), sheetState = {}, sheetRequest = 0, flyerMode = "current", flyerCategory = "all", flyerSearch = "";
 const root = () => $("page-content");
 const status = (msg = "") => $("portal-status").textContent = msg;
@@ -136,7 +136,7 @@ async function renderAnnouncements(){
 }
 async function init() {
     try {
-        let fallback=false;try{defaults=await rscDocument("portal")}catch(e){const r=await fetch(new URL("portal-data.json",SITE_BASE));if(!r.ok)throw e;defaults=await r.json();fallback=true;} data=clone(defaults); if(fallback)document.querySelector(".portal-intro").after(el("div","portal-banner","Live portal settings unavailable — showing bundled data."));
+        await RSCAuth.requireEmployee();defaults=await rscDocument("portal");data=clone(defaults);
         page = document.body.dataset.page || new URLSearchParams(location.search).get("page") || "handbook"; if (!PAGES[page]) page = "handbook";
         if (!document.body.dataset.page) { location.replace(new URL(PAGE_URLS[page].replace(/^\//,""),SITE_BASE)); return }
         restoreMaterials();

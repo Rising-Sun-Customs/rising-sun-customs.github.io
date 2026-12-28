@@ -6,24 +6,24 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="description" content="Rising Sun Customs employee portal">
     <title>RSC | Flyers</title>
-    <link rel="icon" type="image/png" href="../rsc-logo.png">
-    <link rel="stylesheet" href="../styles.css">
-    <link rel="stylesheet" href="../portal.css">
-    <script defer src="../supabase-config.js"></script>
-    <script defer src="../portal.js"></script>
-    <script defer src="../navigation.js"></script>
-</head>
+    <link rel="icon" type="image/png" href="/rsc-logo.png">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/portal.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="/supabase-config.js"></script><script defer src="/auth.js"></script>
+    <script defer src="/portal.js"></script>
+    <script defer src="/navigation.js"></script>
+<link rel="stylesheet" href="/community.css"></head>
 
-<body data-page="partners">
+<body class="rsc-locked" data-access="employee" data-page="partners">
     <header class="topbar">
-        <div class="brand"><img class="brand-logo" src="../rsc-logo.png" alt="Rising Sun Customs emblem">
+        <div class="brand"><img class="brand-logo" src="/rsc-logo.png" alt="Rising Sun Customs emblem">
             <div><strong>RISING SUN <span>CUSTOMS</span></strong><small>Employee portal</small></div>
         </div>
         <div class="header-actions"><span class="location"><span class="dot"></span> POSTAL 865</span><button
                 class="button secondary" id="export-settings">Export settings</button><input type="file" id="settings-file"
                 accept=".json,application/json" hidden></div>
-    </header>
-    <nav class="portal-nav" aria-label="Employee portal"><div class="nav-mobile-bar"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="portal-menu"><span aria-hidden="true">☰</span> Menu</button><span>Employee portal</span></div><div id="portal-menu" class="portal-nav-inner"><a href="../" data-page="invoice">Invoice Builder</a><a href="../guides/" data-page="guides">Guides</a><details class="nav-group"><summary>Shop<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="../employee-handbook/" data-page="handbook">Employee Handbook</a><a href="../materials-calculator/" data-page="materials">Materials Calculator</a><a href="../shop-information/" data-page="shop">Shop Information</a></div></details><details class="nav-group"><summary>Memberships<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="../current-memberships/" data-page="memberships">Current Memberships</a><a href="../membership-work-logs/" data-page="work-logs">Membership Work Logs</a></div></details><details class="nav-group current"><summary>Team<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="../roster/" data-page="roster">Roster</a><a href="../partners/" data-page="partners" class="active" aria-current="page">Partners</a></div></details><details class="nav-group"><summary>Resource Center<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="../flyers/" data-page="flyers">Flyers</a><a href="../announcements/" data-page="announcements">Announcements</a></div></details><span class="nav-spacer"></span><a href="../admin/" data-page="admin">Admin</a></div></nav>
+    <span id="employee-account"></span></header>
+    <nav class="portal-nav" aria-label="Site navigation"><div class="nav-mobile-bar"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="portal-menu">☰ Menu</button><span>Rising Sun Customs</span></div><div id="portal-menu" class="portal-nav-inner"><a href="/dashboard/" data-page="dashboard">Dashboard</a><a href="/invoice/" data-page="invoice">Invoice Builder</a><a href="/guides/" data-page="guides">Guides</a><details class="nav-group"><summary>Workshop<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="/materials-calculator/" data-page="materials">Materials Calculator</a><a href="/shop-information/" data-page="shop">Shop Information</a><a href="/vehicle-reference/" data-page="vehicles">Vehicle Reference</a></div></details><details class="nav-group"><summary>Memberships<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="/current-memberships/" data-page="memberships">Current Memberships</a><a href="/membership-work-logs/" data-page="work-logs">Membership Work Logs</a></div></details><details class="nav-group active"><summary>Team<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="/employee-handbook/" data-page="handbook">Employee Handbook</a><a href="/employee-roster/" data-page="roster">Employee Roster</a><a href="/partners/" data-page="partners" class="active" aria-current="page">Partners</a><a href="/leaderboards/" data-page="leaderboards">Leaderboards</a><a href="/employee-suggestions/" data-page="employee-suggestions">Suggestions</a></div></details><details class="nav-group"><summary>Resources<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="/event-calendar/" data-page="calendar">Event Calendar</a><a href="/announcements/" data-page="announcements">Announcements</a><a href="/flyers/" data-page="flyers">Flyers</a><a href="/changelog/" data-page="changelog">Changelog</a><a href="/employee-faq/" data-page="faq">Employee FAQ</a></div></details><span class="nav-spacer"></span><a href="/admin/" data-page="admin">Admin</a><a href="/" data-page="customer">Customer site</a></div></nav>
     <main class="workspace portal-workspace">
         <section class="intro portal-intro">
             <div>
