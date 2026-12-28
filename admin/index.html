@@ -1,36 +1,23 @@
 <!doctype html>
 <html lang="en">
-
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
-    <meta name="description" content="Rising Sun Customs employee portal">
-    <title>RSC | Administration</title>
-    <link rel="icon" type="image/png" href="/rsc-logo.png">
-    <link rel="stylesheet" href="/styles.css">
-    <link rel="stylesheet" href="/portal.css">
-    <link rel="stylesheet" href="/admin.css">
-    <link rel="stylesheet" href="/guides.css">
-    <meta name="referrer" content="no-referrer">
-    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script defer src="/supabase-config.js"></script>
-    <script defer src="/vendor/marked.umd.js"></script>
-    <script defer src="/markdown.js"></script>
-    <script defer src="/admin.js"></script>
-    <script defer src="/navigation.js"></script>
-<link rel="stylesheet" href="/community.css"><script defer src="/admin-community.js"></script></head>
-
-<body data-page="admin">
-    <header class="topbar">
-        <div class="brand"><img class="brand-logo" src="/rsc-logo.png" alt="Rising Sun Customs emblem">
-            <div><strong>RISING SUN <span>CUSTOMS</span></strong><small>Employee portal</small></div>
-        </div>
-        <div class="header-actions"><span class="location"><span class="dot"></span> POSTAL 865</span></div>
-    </header>
-    <nav class="portal-nav" aria-label="Site navigation"><div class="nav-mobile-bar"><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="portal-menu">☰ Menu</button><span>Rising Sun Customs</span></div><div id="portal-menu" class="portal-nav-inner"><a href="/dashboard/" data-page="dashboard">Dashboard</a><a href="/invoice/" data-page="invoice">Invoice Builder</a><a href="/guides/" data-page="guides">Guides</a><details class="nav-group"><summary>Workshop<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="/materials-calculator/" data-page="materials">Materials Calculator</a><a href="/shop-information/" data-page="shop">Shop Information</a><a href="/vehicle-reference/" data-page="vehicles">Vehicle Reference</a></div></details><details class="nav-group"><summary>Memberships<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="/current-memberships/" data-page="memberships">Current Memberships</a><a href="/membership-work-logs/" data-page="work-logs">Membership Work Logs</a></div></details><details class="nav-group"><summary>Team<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="/employee-handbook/" data-page="handbook">Employee Handbook</a><a href="/employee-roster/" data-page="roster">Employee Roster</a><a href="/partners/" data-page="partners">Partners</a><a href="/leaderboards/" data-page="leaderboards">Leaderboards</a><a href="/employee-suggestions/" data-page="employee-suggestions">Suggestions</a></div></details><details class="nav-group"><summary>Resources<span class="nav-chevron" aria-hidden="true"></span></summary><div class="nav-dropdown"><a href="/event-calendar/" data-page="calendar">Event Calendar</a><a href="/announcements/" data-page="announcements">Announcements</a><a href="/flyers/" data-page="flyers">Flyers</a><a href="/changelog/" data-page="changelog">Changelog</a><a href="/employee-faq/" data-page="faq">Employee FAQ</a></div></details><span class="nav-spacer"></span><a href="/admin/" data-page="admin" class="active" aria-current="page">Admin</a><a href="/" data-page="customer">Customer site</a></div></nav>
-
-<main class="workspace portal-workspace">
-<section class="intro portal-intro"><div><p class="eyebrow">MANAGEMENT</p><h1>Admin panel<span>.</span></h1><p>Manage the employee portal and publish announcements.</p></div><div id="admin-auth-actions"></div></section>
-<div id="admin-account" class="portal-banner">Checking Discord sign-in…</div>
-<div class="admin-layout" id="admin-layout" hidden><aside class="admin-menu" id="admin-menu" aria-label="Management sections"></aside><section class="portal-card admin-editor"><div class="admin-heading"><div><h2 id="admin-title">Loading…</h2><p class="hint" id="admin-subtitle"></p></div><div class="admin-actions" id="admin-actions"></div></div><div id="admin-status" role="status"></div><div id="admin-content"></div></section></div>
-<footer>Rising Sun Customs · Management <span>Supabase · Shared settings</span></footer></main></body></html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>RSC | Management Console</title><link rel="icon" href="/rsc-logo.png">
+<link rel="stylesheet" href="/admin.css?v=6"><link rel="stylesheet" href="/guides.css">
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script defer src="/supabase-config.js"></script><script defer src="/vendor/marked.umd.js"></script><script defer src="/markdown.js"></script>
+<script defer src="/admin.js?v=6"></script><script defer src="/admin-community.js?v=6"></script><script defer src="/admin-console.js?v=6"></script>
+</head>
+<body>
+<main id="login-screen" class="login-screen"><section class="login-card"><img src="/rsc-logo.png" alt="Rising Sun Customs"><p class="overline">RISING SUN CUSTOMS</p><h1>Management access</h1><p id="login-message" role="status">Checking your secure session…</p><div id="login-actions"></div><a href="/dashboard/" class="back-link">Return to employee portal</a></section></main>
+<div id="admin-shell" class="admin-shell" hidden>
+<aside class="sidebar" id="sidebar"><div class="sidebar-brand"><img src="/rsc-logo.png" alt="RSC"><div><strong>RISING SUN <span>CUSTOMS</span></strong><small>Management console</small></div></div>
+<div class="sidebar-scroll"><nav id="admin-menu" aria-label="Management navigation"></nav></div>
+<div class="sidebar-footer"><a href="/dashboard/">Employee portal <span>↗</span></a><a href="/">Customer website <span>↗</span></a></div></aside>
+<div id="sidebar-scrim" class="sidebar-scrim" hidden></div>
+<div class="admin-main"><header class="console-header"><div class="header-left"><button id="mobile-menu" class="icon-btn menu-toggle" aria-label="Open menu">☰</button><div id="breadcrumb" class="breadcrumb">Management / Overview</div></div><div class="header-right"><span class="connection"><i></i> Connected</span><div class="profile"><span id="profile-avatar" class="avatar">R</span><div><strong id="profile-name">Management</strong><small>Discord verified</small></div></div><button id="logout" class="btn subtle">Sign out</button></div></header>
+<main class="admin-workspace"><div class="section-head"><div><h1 id="admin-title">Overview</h1><p id="admin-subtitle"></p></div><div class="toolbar-actions" id="admin-actions"></div></div><div id="admin-status" role="status" class="notice" hidden></div><div id="admin-content" aria-live="polite"></div></main>
+<footer class="console-footer">Rising Sun Customs <span>Management · Postal 865</span></footer></div>
+</div>
+<dialog id="editor-dialog" class="editor-dialog"><form id="modal-form"><header class="modal-head"><div><h2 id="modal-title"></h2><p id="modal-description"></p></div><button type="button" id="modal-close" class="icon-btn" aria-label="Close">×</button></header><div id="modal-body" class="modal-body"></div><footer class="modal-foot"><p id="modal-error" role="alert"></p><button type="button" id="modal-cancel" class="btn secondary">Cancel</button><button type="submit" id="modal-submit" class="btn primary">Save</button></footer></form></dialog>
+</body></html>
