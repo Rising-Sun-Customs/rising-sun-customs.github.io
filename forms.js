@@ -5,14 +5,15 @@ let query=location.search;
 if(!new URLSearchParams(query).has("form")){const stored=sessionStorage.getItem("rsc.form.return");if(stored&&/^\?form=/.test(stored)){query=stored}}
 
 const slug=new URLSearchParams(query).get("form")||"";
-function showError(message,login=false){root.replaceChildren(e("h1","","Application"),e("p","community-status",message));if(login){const b=e("button","button primary","Sign in with Discord");b.onclick=()=>{sessionStorage.setItem("rsc.form.return","?form="+encodeURIComponent(slug));RSCAuth.applicationSignin().catch(err=>showError(err.message,true))};root.append(b)}const a=e("a","button secondary","Customer website");a.href="/";root.append(a)}
+function showError(message,login=false,allowJoin=false){root.replaceChildren(e("h1","","Application"),e("p","community-status",message));if(login){const b=e("button","button primary","Sign in with Discord");b.onclick=()=>{sessionStorage.setItem("rsc.form.return","?form="+encodeURIComponent(slug));RSCAuth.applicationSignin(allowJoin).catch(err=>showError(err.message,true,allowJoin))};root.append(b)}const a=e("a","button secondary","Customer website");a.href="/";root.append(a)}
 async function load(){
  if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){showError("Open a valid application link.");return}
  let form,protectedCall=false;
  try{form=await RSCAuth.applicationApi("get_form",{slug},false)}
- catch(err){if(err.status!==401){showError(err.message);return}try{form=await RSCAuth.applicationApi("get_form",{slug},true);protectedCall=true}catch(auth){showError(auth.message,true);return}}
+ catch(err){if(err.status!==401){showError(err.message);return}try{form=await RSCAuth.applicationApi("get_form",{slug},true);protectedCall=true}catch(auth){showError(auth.message+(err.joinRequired?" This application requires joining RSC Discord.":""),true,err.joinRequired);return}}
  history.replaceState(null,"","/forms/?form="+encodeURIComponent(slug));sessionStorage.removeItem("rsc.form.return");
  document.title="RSC | "+form.title;root.replaceChildren();const intro=e("section","intro"),div=e("div");div.append(e("p","eyebrow","APPLICATION"),e("h1","",form.title),e("p","",form.description));intro.append(div);root.append(intro);
+ if(form.membership_required&&(!form.membership?.joined||form.membership.pending)){RSCAuth.applicationJoinGate(root,{kind:"custom",slug,membership:form.membership});return}
  const f=e("form","community-card community-form"),name=e("input");name.required=true;name.maxLength=120;const nameLabel=e("label","","Character name");nameLabel.append(name);if(form.decision_notifications)f.append(e("p","community-note","Application decisions will be sent to your signed-in Discord account when possible."));f.append(nameLabel);
  const controls={};
  for(const q of form.fields){

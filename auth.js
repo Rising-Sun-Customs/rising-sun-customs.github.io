@@ -45,13 +45,30 @@ async function requireEmployee(){if(!employeePromise)employeePromise=(async()=>{
  document.body.classList.remove("rsc-locked");document.getElementById("rsc-lock")?.remove();const a=document.querySelector("[data-page=admin]");if(a&&!actor.admin)a.hidden=true;const out=document.getElementById("employee-account");if(out){out.textContent=actor.name;const b=document.createElement("button");b.className="button secondary";b.textContent="Sign out";b.onclick=()=>signout();out.after(b)}return actor}catch(e){if(!e.pageDenied)lockMessage(e.message);throw e}})();return employeePromise}
 // Public application auth does not require guild membership and does not lock the page.
 async function applicationApi(action,data={},protectedCall=true){return rscSessionRequest(protectedCall?client():null,action,data,protectedCall)}
-async function applicationSignin(){
+async function applicationSignin(allowJoin=location.pathname.startsWith("/applications")){
  const path=location.pathname.startsWith("/forms")?"/forms/":"/applications/";
  if(path==="/forms/"&&new URLSearchParams(location.search).has("form"))sessionStorage.setItem("rsc.form.return","?form="+encodeURIComponent(new URLSearchParams(location.search).get("form")));
- const {error}=await client().auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read",redirectTo:location.origin+path,queryParams:{prompt:"consent"}}});
+ const {error}=await client().auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read"+(allowJoin?" guilds.join":""),redirectTo:location.origin+path,queryParams:{prompt:"consent"}}});
  if(error)throw error;
 }
-window.RSCAuth={api,requireEmployee,signin,signout,canPage,applicationApi,applicationSignin};
+function applicationJoinGate(host,{kind,slug,membership}){
+ const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el};
+ const card=make("section","community-card community-form");
+ card.append(make("h2","",membership.pending?"Complete Discord membership screening":"Join the Rising Sun Customs Discord"),make("p","",membership.pending?"Discord has added your account to RSC. Complete the server's rules or screening in Discord, then return here.":"This application requires RSC Discord membership so you can receive application updates. By clicking Join RSC Discord and continue, you agree to be added to the server using your signed-in Discord account."));
+ const status=make("p","community-status");status.setAttribute("role","status");
+ if(membership.pending){
+  const link=make("a","button primary","Open RSC Discord");link.href="https://discord.com/channels/"+membership.guild_id;link.target="_blank";link.rel="noopener noreferrer";card.append(link);
+  const check=make("button","button secondary","Check membership again");check.type="button";check.onclick=()=>location.reload();card.append(check);
+ }else{
+  const join=make("button","button primary","Join RSC Discord and continue");join.type="button";
+  const authorize=make("button","button secondary","Authorize Discord joining again");authorize.type="button";authorize.hidden=true;
+  authorize.onclick=()=>applicationSignin(true).catch(err=>status.textContent=err.message);
+  join.onclick=async()=>{join.disabled=true;status.textContent="Joining RSC Discord…";try{const result=await applicationApi("join_application_guild",{kind,slug,consent:true},true);if(result.joined)location.reload();else throw Error("Discord did not confirm membership. Try again.")}catch(err){status.textContent=err.message;join.disabled=false;authorize.hidden=false}};
+  card.append(join,authorize);
+ }
+ card.append(status);host.append(card);
+}
+window.RSCAuth={api,requireEmployee,signin,signout,canPage,applicationApi,applicationSignin,applicationJoinGate};
 window.rscDocument=async key=>{await requireEmployee();return api("employee_document",{key,page:pageKey()},true)};
 window.rscPublic=async(table,query)=>{await requireEmployee();if(table==="rsc_guides"){const slug=new URLSearchParams(query).get("slug");return api("employee_guides",slug?{slug:slug.replace(/^eq\./,"")}: {},true)}if(table==="rsc_announcements")return api("employee_announcements",{},true);throw Error("Access denied")};
 if(document.body.classList.contains("rsc-locked"))requireEmployee().catch(()=>{});

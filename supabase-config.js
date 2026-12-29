@@ -40,6 +40,6 @@ window.rscSessionRequest=async function(sb,action,data={},protectedCall=true){
   if(!token){const e=Error("Discord permission verification has expired. Sign in again.");e.status=401;throw e}
   result=await request({"x-discord-token":token});
  }
- if(!result.response.ok){const e=Error(result.value.error||"Request failed (HTTP "+result.response.status+").");e.status=result.response.status;throw e}
+ if(!result.response.ok){const e=Error(result.value.error||"Request failed (HTTP "+result.response.status+").");e.status=result.response.status;e.joinRequired=result.value.join_required===true;throw e}
  return result.value;
 };
