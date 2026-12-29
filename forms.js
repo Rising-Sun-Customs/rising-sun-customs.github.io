@@ -13,7 +13,7 @@ async function load(){
  catch(err){if(err.status!==401){showError(err.message);return}try{form=await RSCAuth.applicationApi("get_form",{slug},true);protectedCall=true}catch(auth){showError(auth.message,true);return}}
  history.replaceState(null,"","/forms/?form="+encodeURIComponent(slug));sessionStorage.removeItem("rsc.form.return");
  document.title="RSC | "+form.title;root.replaceChildren();const intro=e("section","intro"),div=e("div");div.append(e("p","eyebrow","APPLICATION"),e("h1","",form.title),e("p","",form.description));intro.append(div);root.append(intro);
- const f=e("form","community-card community-form"),name=e("input");name.required=true;name.maxLength=120;const nameLabel=e("label","","Character name");nameLabel.append(name);f.append(nameLabel);
+ const f=e("form","community-card community-form"),name=e("input");name.required=true;name.maxLength=120;const nameLabel=e("label","","Character name");nameLabel.append(name);if(form.decision_notifications)f.append(e("p","community-note","Application decisions will be sent to your signed-in Discord account when possible."));f.append(nameLabel);
  const controls={};
  for(const q of form.fields){
   const label=e(q.type==="multiple"?"fieldset":"label","",q.type==="multiple"?undefined:q.label+(q.required?" *":""));
