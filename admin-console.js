@@ -24,16 +24,17 @@ function remoteTable(out,{run,title,description,headers,controls=[],fetchPage,dr
  load();return {load}
 }
 function filterControl(options,value,label){const obj={};obj.element=selectBox(options,value,()=>obj.onChange?.(),label);return obj}
-const kinds=[["","All request types"],["application","Applications"],["employee_report","Employee reports"],["customer_complaint","Customer complaints"],["customer_suggestion","Customer suggestions"],["employee_suggestion","Employee suggestions"]];
+const kinds=[["","All request types"],["application","Career applications"],["custom_application","Custom applications"],["employee_report","Employee reports"],["customer_complaint","Customer complaints"],["customer_suggestion","Customer suggestions"],["employee_suggestion","Employee suggestions"]];
 function inbox(out,run,preset={}){
  const kind=filterControl(kinds,preset?.kind||"","Submission type"),state=filterControl([["","All statuses"],...["new","reviewing","accepted","declined","resolved"].map(x=>[x,cap(x)])],preset?.status||"","Submission status");
  remoteTable(out,{run,title:"Submission inbox",description:"Search all submissions and filter by workflow status.",headers:["Applicant / customer","Type","Status","Received","Action"],controls:[kind,state],initialSearch:preset?.search||"",fetchPage:args=>api("submissions",{...args,kind:kind.element.value,status:state.element.value}),drawRow:(x,result,reload)=>{
-  const r=el("tr");cell(r,titleCell(x.payload?.name||"Anonymous",x.payload?.subject||x.discord_name));cell(r,cap(x.kind));cell(r,openStatus(x.status));cell(r,date(x.created_at));cell(r,actions(button("Open review",()=>review(x,reload),"small primary")));return r
+  const r=el("tr");cell(r,titleCell(x.payload?.name||"Anonymous",x.payload?.subject||x.discord_name));cell(r,x.kind==="application"?"Career application":x.kind==="custom_application"?"Custom application":cap(x.kind));cell(r,openStatus(x.status));cell(r,date(x.created_at));cell(r,actions(button("Open review",()=>review(x,reload),"small primary")));return r
  }})
  function review(x,reload){openModal("Review "+cap(x.kind).toLowerCase(),"Submitted "+date(x.created_at)+" · "+x.id,body=>{
   for(const [key,v] of Object.entries(x.payload||{})){if(key==="answers"&&v&&typeof v==="object"){for(const a of Object.values(v)){body.append(el("h3","form-section",a.question||"Question"),el("div","detail-block",a.answer||""))}}else{body.append(el("h3","form-section",cap(key)),el("div","detail-block",typeof v==="object"?JSON.stringify(v):v))}}
+  if(x.kind==="application")body.append(el("p","inline-note","Management alert: "+(x.webhook_delivery||"not recorded")+" · Decision DM: "+(x.decision_dm_delivery||"not recorded")));
   body.append(el("h3","form-section","Management review"));const f=fields(body,x,[["status","Status",{type:"select",options:["new","reviewing","accepted","declined","resolved"]}],["notes","Private management notes",{type:"textarea",maxLength:4000,full:true,rows:5}]]);body.append(button("Export submission JSON",()=>downloadJSON(x,x.id+".json"),"small secondary"));return f.get
- },async v=>{await api("review_submission",{id:x.id,status:v.status,notes:v.notes,updatedAt:x.updated_at});status("Review saved.");await reload()},{saveLabel:"Save review",wide:true})}
+ },async v=>{const saved=await api("review_submission",{id:x.id,status:v.status,notes:v.notes,updatedAt:x.updated_at});status("Review saved."+(x.kind==="application"&&["accepted","declined"].includes(v.status)?" Discord DM: "+(saved.decision_dm_delivery||"not recorded")+".":""));await reload()},{saveLabel:"Save review",wide:true})}
 }
 async function guides(out,run,preset,restricted=false){
  const noun=restricted?"document":"guide",plural=noun+"s",base=restricted?"/documents/":"/guides/";
@@ -65,7 +66,7 @@ function sessions(out,run){
  }})
 }
 function auditPage(out,run){remoteTable(out,{run,title:"Activity log",description:"Search management actions, actors or affected records.",headers:["Actor","Action","Target","Date"],fetchPage:args=>api("audit",args),drawRow:x=>{const r=el("tr");cell(r,x.actor_name);cell(r,cap(x.action));cell(r,x.target);cell(r,date(x.created_at));return r}})}
-async function renderSpecial(section,out,run,preset){out.className="";switch(section){case "roles":return rbac(out,run);case "overview":return overview(out,run);case "submissions":return inbox(out,run,preset);case "guides":return guides(out,run,preset);case "staffDocuments":return guides(out,run,preset,true);case "announcements":return announcements(out,run,preset);case "sessions":return sessions(out,run);case "audit":return auditPage(out,run);default:loading(out,"Unknown section.")}}
+async function renderSpecial(section,out,run,preset){out.className="";switch(section){case "applicationBuilder":return applicationBuilder(out,run);case "roles":return rbac(out,run);case "overview":return overview(out,run);case "submissions":return inbox(out,run,preset);case "guides":return guides(out,run,preset);case "staffDocuments":return guides(out,run,preset,true);case "announcements":return announcements(out,run,preset);case "sessions":return sessions(out,run);case "audit":return auditPage(out,run);default:loading(out,"Unknown section.")}}
 initAdmin();
 
 async function rbac(out,run){
@@ -98,4 +99,37 @@ async function rbac(out,run){
   for(const [key,label] of Object.entries(perms).filter(([k])=>k.startsWith("page."))){const row=el("tr");cell(row,label);cell(row,state.roles.filter(r=>r.permissions.includes(key)).map(r=>r.name).join(", ")||"Protected owners only");cell(row,button("Assign roles",()=>editPage(key),"small secondary"));pt.body.append(row)}
   pages.append(pt.wrap);out.append(pages);
  }draw();
+}
+
+async function applicationBuilder(out,run){
+ let state=await api("application_forms");if(!alive(run))return;
+ const types=[["text","Short text"],["textarea","Long answer"],["number","Number"],["select","Dropdown"],["multiple","Multiple choice"],["yesno","Yes / no"]];
+ const href=slug=>location.origin+"/forms/?form="+encodeURIComponent(slug);
+ function draw(){
+  out.replaceChildren();$("admin-actions").replaceChildren(button("+ New application",()=>edit(null),"primary"),button("Refresh",()=>go("applicationBuilder")));
+  const c=card("Custom applications","Create shareable forms separately from career applications. Drafts are not accessible."),t=table(["Application","Access","Fields","Status","Actions"]);
+  for(const f of state.forms){const r=el("tr");cell(r,titleCell(f.title,f.slug));cell(r,cap(f.access));cell(r,f.fields.length);cell(r,badge(f.published?"Published":"Draft",f.published?"good":"warn"));
+   const buttons=[button("Edit",()=>edit(f),"small secondary")];if(f.published){const a=el("a","btn small secondary","Open");a.href=href(f.slug);a.target="_blank";a.rel="noopener noreferrer";buttons.push(a,button("Copy link",async()=>{try{await navigator.clipboard.writeText(href(f.slug));status("Link copied.")}catch{prompt("Copy form link",href(f.slug))}},"small secondary"))}cell(r,actions(...buttons));t.body.append(r)}
+  if(!state.forms.length)noRows(t,"No custom applications yet.");c.append(t.wrap);out.append(c)
+ }
+ function edit(original){
+  const form=copy(original||{slug:"",title:"",description:"",access:"public",allowed_roles:[],fields:[],published:false,revision:0});
+  openModal(original?"Edit application":"Create application","Design fields, set access, and publish a shareable application URL.",body=>{
+   const f=fields(body,form,[["title","Application name",{required:true,maxLength:160}],["slug","URL slug",{required:true,pattern:"[a-z0-9]+(?:-[a-z0-9]+)*",readOnly:!!form.revision,maxLength:100}],["description","Description",{type:"textarea",maxLength:4000,full:true}],["access","Submission access",{type:"select",options:[["public","Public / anonymous"],["discord","Discord sign-in"],["roles","Selected website roles"]],full:true}],["published","Published",{type:"checkbox",full:true}]]);
+   let manuallyEdited=!!form.revision;f.map.slug.input.oninput=()=>manuallyEdited=true;f.map.title.input.oninput=()=>{if(!manuallyEdited)f.map.slug.input.value=f.map.title.get().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,100).replace(/-$/,"")};
+   const acl=el("div","card card-pad");acl.append(el("h3","","Allowed website roles"));const roleChecks=state.roles.map(r=>({id:r.id,f:field(r.name,form.allowed_roles.includes(r.id),{type:"checkbox"})}));for(const r of roleChecks)acl.append(r.f.wrap);body.append(acl);
+   const refreshACL=()=>acl.hidden=f.map.access.get()!=="roles";f.map.access.input.onchange=refreshACL;refreshACL();
+   const list=el("div","list-editor"),bar=el("div","panel-toolbar");bar.append(el("h3","","Application fields"),button("+ Add field",()=>{if(form.fields.length>=30)return;form.fields.push({id:crypto.randomUUID(),label:"",type:"text",required:true,options:[]});render()}));body.append(bar,list);
+   function capture(){for(const x of list.children){if(!x.getValues)continue;const v=x.getValues();Object.assign(form.fields.find(f=>f.id===v.id),v)}}
+   function render(){list.replaceChildren();for(const item of form.fields){const row=card("Question "+(form.fields.indexOf(item)+1)),inputs=fields(row,item,[["label","Question label",{required:true,maxLength:240,full:true}],["type","Field type",{type:"select",options:types}],["required","Required",{type:"checkbox"}]]);
+    const options=field("Options (one per line)",(item.options||[]).join("\n"),{type:"textarea",full:true,rows:3});row.append(options.wrap);
+    const sync=()=>options.wrap.hidden=!["select","multiple"].includes(inputs.map.type.get());inputs.map.type.input.onchange=sync;sync();
+    row.getValues=()=>({...item,...inputs.get(),options:options.get().split(/\n/).map(x=>x.trim()).filter(Boolean)});
+    const buttons=el("div","row-actions");for(const [label,delta] of [["Move up",-1],["Move down",1]])buttons.append(button(label,()=>{capture();const i=form.fields.indexOf(item),j=i+delta;if(j<0||j>=form.fields.length)return;[form.fields[i],form.fields[j]]=[form.fields[j],form.fields[i]];render()},"small secondary"));buttons.append(button("Remove",()=>{capture();form.fields=form.fields.filter(x=>x.id!==item.id);render()},"small danger"));row.append(buttons);list.append(row)
+   }}render();
+   // Preserve unsaved question inputs before appending another field.
+   bar.children[1].onclick=()=>{capture();if(form.fields.length>=30)return;form.fields.push({id:crypto.randomUUID(),label:"",type:"text",required:true,options:[]});render()};
+   return ()=>{capture();return {...form,...f.get(),allowed_roles:roleChecks.filter(x=>x.f.get()).map(x=>x.id)}}
+  },async value=>{const saved=await api("save_application_form",{form:value});state.forms=state.forms.filter(x=>x.slug!==saved.slug);state.forms.push(saved);state.forms.sort((a,b)=>a.title.localeCompare(b.title));draw();status(saved.published?"Application published.":"Application draft saved.")},{wide:true,saveLabel:"Save application"})
+ }draw()
 }

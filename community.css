@@ -8,3 +8,9 @@
 @media(max-width:1200px){.portal-nav-inner>a,.nav-group>summary{padding-left:10px;padding-right:10px}}
 @media(max-width:740px){#employee-account{display:none}.topbar .header-actions{flex-wrap:wrap}}
 .remember-option{display:flex;align-items:center;justify-content:center;gap:9px;color:#b6bac6;font-size:14px;margin:0 0 14px}.remember-option input{accent-color:#ed343b;width:16px;height:16px}
+
+/* Custom application multi-select fields */
+.community-form fieldset{min-width:0;border:1px solid #363842;padding:12px;margin:0;display:grid;gap:8px}
+.community-form fieldset legend{font-weight:600;padding:0 6px}
+.community-form fieldset label{display:flex;align-items:center;gap:10px;font-weight:400}
+.community-form fieldset input[type=checkbox]{width:16px;height:16px;accent-color:#f33}
