@@ -356,3 +356,31 @@ html.rsc-preloading body>#rsc-preloader{display:grid!important}
  footer{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){body *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Guides and restricted Documents share a standalone footer. Never place it
+   in the main workspace grid cell or give it a viewport-height minimum. */
+body[data-rsc-experience="employee"] > footer.guide-footer {
+  grid-row: 3;
+  grid-column: 2;
+  min-height: 0;
+  height: auto;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 15px 26px;
+}
+@media (min-width: 1051px) {
+  body[data-rsc-experience="employee"]:not(.rsc-locked):has(> footer.guide-footer) {
+    grid-template-rows: 72px minmax(0, 1fr) auto;
+  }
+  body[data-rsc-experience="employee"]:has(> footer.guide-footer) > .studio-workrail {
+    grid-row: 1 / 4;
+  }
+  body[data-rsc-experience="employee"] > main.guide-workspace {
+    min-height: 0;
+  }
+}
+@media (max-width: 1050px) {
+  body[data-rsc-experience="employee"] > footer.guide-footer {
+    padding: 15px 18px;
+  }
+}
