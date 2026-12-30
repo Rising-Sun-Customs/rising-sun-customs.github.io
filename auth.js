@@ -9,9 +9,14 @@ let staffNav=document.querySelector('nav a[data-page="documents"]');
 if(guideNav&&!staffNav){staffNav=document.createElement("a");staffNav.href="/documents/";staffNav.dataset.page="documents";staffNav.textContent="Documents";guideNav.after(staffNav)}
 if(staffNav){staffNav.hidden=true;if(onDocuments){guideNav?.classList.remove("active");guideNav?.removeAttribute("aria-current");staffNav.classList.add("active");staffNav.setAttribute("aria-current","page");document.body.dataset.page="documents"}}
 
-const routes={dashboard:"/dashboard/",invoice:"/invoice/",guides:"/guides/",documents:"/documents/",materials:"/materials-calculator/",shop:"/shop-information/",vehicles:"/vehicle-reference/",memberships:"/current-memberships/","work-logs":"/membership-work-logs/",handbook:"/employee-handbook/",roster:"/employee-roster/",partners:"/partners/",leaderboards:"/leaderboards/","employee-suggestions":"/employee-suggestions/",calendar:"/event-calendar/",announcements:"/announcements/",flyers:"/flyers/",changelog:"/changelog/",faq:"/employee-faq/"};
+// The raffle page is standalone but only linked for accounts granted page.raffle.
+const raffleNavAnchor=document.querySelector('nav a[data-page="calendar"]');
+let raffleNav=document.querySelector('nav a[data-page="raffle"]');
+if(raffleNavAnchor&&!raffleNav){raffleNav=document.createElement("a");raffleNav.href="/raffle/";raffleNav.dataset.page="raffle";raffleNav.textContent="Raffle Wheel";raffleNavAnchor.after(raffleNav)}
+if(raffleNav){raffleNav.hidden=true;if(/^\/raffle(?:\/|$)/.test(location.pathname)){raffleNav.classList.add("active");raffleNav.setAttribute("aria-current","page");raffleNavAnchor?.classList.remove("active");raffleNavAnchor?.removeAttribute("aria-current")}}
+const routes={raffle:"/raffle/",dashboard:"/dashboard/",invoice:"/invoice/",guides:"/guides/",documents:"/documents/",materials:"/materials-calculator/",shop:"/shop-information/",vehicles:"/vehicle-reference/",memberships:"/current-memberships/","work-logs":"/membership-work-logs/",handbook:"/employee-handbook/",roster:"/employee-roster/",partners:"/partners/",leaderboards:"/leaderboards/","employee-suggestions":"/employee-suggestions/",calendar:"/event-calendar/",announcements:"/announcements/",flyers:"/flyers/",changelog:"/changelog/",faq:"/employee-faq/"};
 let currentActor=null;
-function pageKey(){if(onDocuments)return "documents";if(/^\/invoice(?:\/|$)/.test(location.pathname))return "invoice";if(/^\/guides(?:\/|$)/.test(location.pathname))return "guides";return document.body.dataset.community||document.body.dataset.page||(location.pathname.startsWith("/portal")?(new URLSearchParams(location.search).get("page")||"handbook"):"");}
+function pageKey(){if(/^\/raffle(?:\/|$)/.test(location.pathname))return "raffle";if(onDocuments)return "documents";if(/^\/invoice(?:\/|$)/.test(location.pathname))return "invoice";if(/^\/guides(?:\/|$)/.test(location.pathname))return "guides";return document.body.dataset.community||document.body.dataset.page||(location.pathname.startsWith("/portal")?(new URLSearchParams(location.search).get("page")||"handbook"):"");}
 function canPage(key,actor=currentActor){return !!actor&&(key==="admin"?actor.admin===true:actor.permissions?.includes("page."+key)===true)}
 function denied(actor){
  document.body.classList.add("rsc-locked");

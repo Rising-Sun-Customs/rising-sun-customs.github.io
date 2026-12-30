@@ -1,0 +1,75 @@
+/* Raffle drawing workspace — uses the existing RSC dark employee theme. */
+.raffle-wrap{max-width:1600px;margin:0 auto;padding-bottom:30px}
+.raffle-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}
+.raffle-heading h1{font-size:clamp(34px,4vw,50px);letter-spacing:-.04em;line-height:1.05;margin:8px 0 9px}
+.raffle-heading p{margin:0;color:#a8a9b6}
+.raffle-heading .eyebrow{color:#ff686d}
+.raffle-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.raffle-grid{display:grid;grid-template-columns:minmax(360px,1.45fr) minmax(315px,1fr);gap:16px;align-items:start}
+.raffle-panel{background:#141419;border:1px solid #2c2b34;border-radius:12px;padding:20px;min-width:0;box-shadow:0 12px 32px #0002}
+.raffle-panel h2,.raffle-panel h3{font-size:18px;font-weight:750;margin:0 0 4px}
+.raffle-muted{color:#a7a8b4;font-size:13px;line-height:1.5;margin:0}
+.raffle-stack{display:grid;gap:14px;min-width:0}
+.raffle-stage{position:relative;background:radial-gradient(ellipse at 50% 48%,#292027 0,#17171d 53%,#121216 100%);overflow:hidden;min-width:0;padding:24px 24px 20px}
+.raffle-stage-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.raffle-stage-head>div{min-width:0}
+.raffle-event-name{font-size:18px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.raffle-stage-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:7px}
+.raffle-stat{background:#22222a;border:1px solid #393641;border-radius:5px;padding:3px 8px;color:#dbdbe4;font-size:12px;font-variant-numeric:tabular-nums}
+.raffle-wheel-shell{position:relative;width:min(100%,530px);aspect-ratio:1;margin:24px auto 14px;isolation:isolate}
+.raffle-wheel-shell canvas{width:100%;height:100%;display:block;filter:drop-shadow(0 15px 24px #000a)}
+.raffle-pointer{position:absolute;z-index:1;top:-9px;left:50%;width:32px;height:40px;transform:translateX(-50%);background:linear-gradient(180deg,#fff,#d6d4da);clip-path:polygon(0 0,100% 0,50% 100%);filter:drop-shadow(0 4px 5px #0008)}
+.raffle-hub{pointer-events:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:17%;height:17%;display:grid;place-items:center;border-radius:50%;background:radial-gradient(circle,#26272d,#0c0c11);border:3px solid #dcdee3;box-shadow:0 3px 18px #000b;color:white;font-size:clamp(13px,2.3vw,25px);font-weight:950;letter-spacing:-.05em;font-style:italic}
+.raffle-next{background:#101015b8;border:1px solid #302c36;border-radius:8px;padding:12px 14px;display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:10px;min-width:0}
+.raffle-next strong{display:block;color:#f2f0f6;font-size:15px;overflow-wrap:anywhere}
+.raffle-next .raffle-muted{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.raffle-spin{width:100%;margin-top:12px!important;justify-content:center;font-size:17px!important;font-weight:800!important;min-height:50px;background:linear-gradient(125deg,#f53d43,#b91227)!important;border:1px solid #f45156!important;box-shadow:0 7px 22px #da142a33!important;color:white!important}
+.raffle-spin:disabled{opacity:.5;cursor:not-allowed}
+.raffle-result{min-height:80px;border-top:1px solid #34303b;padding-top:16px;margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-width:0}
+.raffle-winner{font-size:24px;font-weight:800;line-height:1.2;color:#fff;overflow-wrap:anywhere}
+.raffle-award{font-size:14px;color:#ff858a;margin-top:4px;overflow-wrap:anywhere}
+.raffle-result.has-winner{animation:raffle-reveal .48s ease-out}
+@keyframes raffle-reveal{from{opacity:.15;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.raffle-controls-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.raffle-controls-title strong{font-size:12px;color:#d3d3e0;white-space:nowrap;padding:4px 8px;background:#24242a;border-radius:5px}
+.raffle-field{display:grid;gap:6px}
+.raffle-field>span{font-weight:650;font-size:13px;color:#e5e4eb}
+.raffle-wrap input[type=text],.raffle-wrap input[type=number],.raffle-wrap textarea{width:100%;min-width:0;box-sizing:border-box;background:#101015;color:#f3f3f7;border:1px solid #393642;border-radius:6px;padding:10px 12px;font:inherit}
+.raffle-wrap input[type=number]{padding:8px 6px;text-align:center;min-width:65px}
+.raffle-wrap textarea{resize:vertical;min-height:85px;line-height:1.5}
+.raffle-wrap input:focus,.raffle-wrap textarea:focus{outline:2px solid #e34955;outline-offset:1px}
+.raffle-input-row{display:flex;align-items:center;gap:8px;margin-top:8px}
+.raffle-input-row .button{white-space:nowrap}
+.raffle-input-row input[type=search]{flex:1;min-width:0;background:#101015;color:white;border:1px solid #393642;border-radius:6px;padding:9px 12px}
+.raffle-list{display:grid;margin-top:12px;max-height:232px;overflow:auto;scrollbar-width:thin;border-top:1px solid #2c2b34}
+.raffle-list-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #292831;min-height:39px}
+.raffle-name{flex:1;min-width:0;overflow-wrap:anywhere;font-size:14px;font-weight:600}
+.raffle-tickets{max-width:82px;flex-shrink:0}
+.raffle-tickets::after{content:""}
+.raffle-small{min-width:31px;height:30px;display:inline-grid;place-items:center;background:#22212a;border:1px solid #383540;border-radius:5px;color:#f5f4f9;font:inherit;cursor:pointer}
+.raffle-small:hover{border-color:#d74756;color:white}
+.raffle-small:disabled{opacity:.3;cursor:not-allowed}
+.raffle-empty{color:#888995;font-size:13px;padding:14px 0;margin:0}
+.raffle-option{display:flex;align-items:flex-start;gap:9px;color:#e3e2e8;font-size:13px;line-height:1.4;margin-top:12px}
+.raffle-option input,.raffle-next input{accent-color:#eb3543;width:16px;height:16px;flex:0 0 auto}
+.raffle-option span small{display:block;color:#a6a5af;font-size:12px;margin-top:3px}
+.raffle-queue-number{font-size:12px;color:#ff989c;width:27px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.raffle-prize-actions{display:flex;gap:4px}
+.raffle-history{margin-top:16px}
+.raffle-history-scroll{overflow:auto;max-height:360px}
+.raffle-history table{width:100%;min-width:570px;border-collapse:collapse}
+.raffle-history th,.raffle-history td{text-align:left;padding:12px 9px;border-bottom:1px solid #302d38;font-size:13px;vertical-align:top}
+.raffle-history th{color:#9d9ba8;text-transform:uppercase;font-size:11px;font-weight:650;letter-spacing:.06em;position:sticky;top:0;background:#141419}
+.raffle-history td{overflow-wrap:anywhere}
+.raffle-status{margin:10px 0 0;color:#e5afb2;font-size:13px;min-height:18px;overflow-wrap:anywhere}
+.raffle-local-note{color:#9b9aa7;font-size:12px;margin-top:12px}
+.raffle-file{display:none}
+.raffle-stage:fullscreen,.raffle-stage.raffle-presentation{background:radial-gradient(ellipse at 50% 46%,#2c2027 0,#121216 66%);height:100dvh;width:100vw;box-sizing:border-box;border:none;border-radius:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px 32px;overflow:auto}
+.raffle-stage.raffle-presentation{position:fixed;inset:0;z-index:5000}
+.raffle-stage:fullscreen .raffle-stage-head,.raffle-stage.raffle-presentation .raffle-stage-head{width:min(100%,800px)}
+.raffle-stage:fullscreen .raffle-wheel-shell,.raffle-stage.raffle-presentation .raffle-wheel-shell{width:min(61vh,700px,100%);margin:18px auto 12px;flex-shrink:0}
+.raffle-stage:fullscreen .raffle-next,.raffle-stage:fullscreen .raffle-spin,.raffle-stage:fullscreen .raffle-result,.raffle-stage.raffle-presentation .raffle-next,.raffle-stage.raffle-presentation .raffle-spin,.raffle-stage.raffle-presentation .raffle-result{width:min(100%,700px);box-sizing:border-box}
+.raffle-stage:fullscreen .raffle-result,.raffle-stage.raffle-presentation .raffle-result{min-height:67px;margin-top:10px;padding-top:10px}
+@media(max-width:1080px){.raffle-grid{grid-template-columns:1fr}.raffle-stack{grid-template-columns:repeat(2,minmax(0,1fr))}.raffle-stack .raffle-settings{grid-column:1/-1}}
+@media(max-width:620px){.raffle-heading{display:block}.raffle-heading .raffle-actions{margin-top:16px}.raffle-stack{grid-template-columns:1fr}.raffle-panel{padding:15px}.raffle-stage{padding:16px}.raffle-wheel-shell{margin:24px auto 12px}.raffle-stage-head{align-items:flex-start}.raffle-stage-head .button{font-size:11px;padding:8px}.raffle-stage:fullscreen,.raffle-stage.raffle-presentation{padding:12px;height:100dvh;justify-content:flex-start}.raffle-stage:fullscreen .raffle-wheel-shell,.raffle-stage.raffle-presentation .raffle-wheel-shell{width:min(53vh,100%)}}
+@media(prefers-reduced-motion:reduce){.raffle-result.has-winner{animation:none}}
