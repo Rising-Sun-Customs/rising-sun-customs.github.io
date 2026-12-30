@@ -28,7 +28,7 @@ window.rscSessionRequest=async function(sb,action,data={},protectedCall=true){
   headers.Authorization="Bearer "+s.access_token;
  }
  const request=async extra=>{
-  const response=await fetch(cfg.url+"/functions/v1/rsc-admin",{method:"POST",cache:"no-store",headers:{...headers,...extra},body:JSON.stringify({...data,action})});
+  const response=await fetch(cfg.url+"/functions/v1/rsc-admin",{method:"POST",cache:"no-store",...(action==="site_status"&&typeof AbortSignal!=="undefined"?{signal:AbortSignal.timeout(8000)}:{}),headers:{...headers,...extra},body:JSON.stringify({...data,action})});
   let value;try{value=await response.json()}catch{throw Error("Supabase returned an invalid response. Check that rsc-admin is deployed.")}
   return {response,value};
  };
@@ -43,3 +43,23 @@ window.rscSessionRequest=async function(sb,action,data={},protectedCall=true){
  if(!result.response.ok){const e=Error(result.value.error||"Request failed (HTTP "+result.response.status+").");e.status=result.response.status;e.joinRequired=result.value.join_required===true;throw e}
  return result.value;
 };
+// Apply the maintenance screen on every customer/employee page, including static-only tools.
+(()=>{
+ if(typeof document==="undefined"||!document.body||!document.documentElement||!document.head||!document.body.dataset||document.getElementById("admin-shell")||!["public","employee"].includes(document.body.dataset.access))return;
+ const scope=document.body.dataset.access==="public"?"customer":"employee";
+ const css=document.createElement("style");css.textContent="html.rsc-site-checking body>:not(#rsc-preloader){visibility:hidden!important}html.rsc-site-paused body>#rsc-site-pause{display:grid!important;position:fixed;inset:0;z-index:2147483647;background:#101014;color:#f4f4f6;place-items:center;padding:24px;overflow:auto}html.rsc-site-paused body>:not(#rsc-site-pause){display:none!important}#rsc-site-pause .rsc-pause-card{width:min(100%,540px);background:#19191f;border:1px solid #353540;border-top:3px solid #ec3845;padding:36px;text-align:center;border-radius:8px;font-family:system-ui,sans-serif;display:grid;gap:16px;justify-items:center}#rsc-site-pause img{width:100px;height:100px;object-fit:contain}#rsc-site-pause h1,#rsc-site-pause p{margin:0;color:inherit}#rsc-site-pause p{color:#b8b8c4;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}#rsc-site-pause a,#rsc-site-pause button{color:#fff;border:1px solid #54545e;background:#282831;padding:10px 16px;border-radius:5px;font:600 14px system-ui;cursor:pointer;text-decoration:none}#rsc-site-pause .rsc-pause-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}";document.head.append(css);
+ const html=document.documentElement,overlay=document.createElement("section");overlay.id="rsc-site-pause";overlay.setAttribute("role","status");overlay.style.display="none";const card=document.createElement("div");card.className="rsc-pause-card";
+ const logo=document.createElement("img");logo.src="/rsc-logo.png";logo.alt="Rising Sun Customs";const title=document.createElement("h1"),msg=document.createElement("p"),until=document.createElement("p"),actions=document.createElement("div");actions.className="rsc-pause-actions";const retry=document.createElement("button");retry.textContent="Check again";retry.type="button";const admin=document.createElement("a");admin.href="/admin/";admin.textContent="Management login";actions.append(retry,admin);card.append(logo,title,msg,until,actions);overlay.append(card);document.body.append(overlay);
+ let wasPaused=false,checking=false,initial=true;
+ function show(t,m,u){html.classList.add("rsc-site-paused");title.textContent=t;msg.textContent=m;until.textContent=u||""}
+ html.classList.add("rsc-site-checking");
+ async function check(){if(checking)return;checking=true;try{
+  const d=await window.rscSessionRequest(null,"site_status",{},false);
+  if(typeof d[scope]!=="boolean")throw Error("Invalid status response");
+  if(d[scope]){wasPaused=true;show("Under maintenance",d.message||"Please check back soon.",d.until?"Expected reopening: "+new Date(d.until).toLocaleString():"");}
+  else if(wasPaused){location.reload()}
+  else html.classList.remove("rsc-site-paused");
+ }catch(e){wasPaused=true;show("Temporarily unavailable","We couldn't verify site availability. Try again shortly.","")}
+ finally{html.classList.remove("rsc-site-checking");initial=false;checking=false}}
+ retry.onclick=check;check();setInterval(check,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!initial)check()});
+})();

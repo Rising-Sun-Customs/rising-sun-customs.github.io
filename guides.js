@@ -4,6 +4,7 @@ const root=document.getElementById("guide-page"),e=(tag,cl,text)=>{const x=docum
 const restricted=/^\/documents(?:\/|$)/.test(location.pathname);
 const base=restricted?"/documents":"/guides",plural=restricted?"Documents":"Guides",singular=restricted?"document":"guide";
 const slugPattern=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const initialSlug=new URLSearchParams(location.search).get("article");if(initialSlug&&slugPattern.test(initialSlug)&&location.pathname.replace(/\/+$/,"")===base)history.replaceState(null,"",base+"/"+initialSlug);
 const route=()=>{const p=location.pathname.replace(/\/index\.html$/,"").replace(/\/+$/,"");if(p===base)return {kind:"list"};if(p.startsWith(base+"/")){const slug=p.slice(base.length+1);if(slugPattern.test(slug))return {kind:"guide",slug}}return {kind:"not-found"}};
 const href=slug=>base+"/"+slug;
 function go(path){history.pushState({}, "",path);window.scrollTo(0,0);load()}

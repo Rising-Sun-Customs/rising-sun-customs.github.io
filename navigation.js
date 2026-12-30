@@ -1,6 +1,9 @@
 "use strict";
 (()=>{
  const nav=document.querySelector(".portal-nav");if(!nav)return;
+ if(document.body.dataset.access==="public"){
+ const current=nav.querySelector('a[data-page="events"]');if(current){const group=document.createElement("details");group.className="nav-group";const summary=document.createElement("summary");summary.textContent="Community";const arrow=document.createElement("span");arrow.className="nav-chevron";summary.append(arrow);const list=document.createElement("div");list.className="nav-dropdown";current.replaceWith(group);list.append(current);for(const [key,label] of [["auctions","Auctions"],["polls","Live polls"],["giveaways","Giveaways"]]){const a=document.createElement("a");a.href="/"+key+"/";a.dataset.page=key;a.textContent=label;if(document.body.dataset.community===key){a.classList.add("active");a.setAttribute("aria-current","page");group.classList.add("active")}list.append(a)}if(current.classList.contains("active"))group.classList.add("active");group.append(summary,list)}
+ }
  const groups=[...nav.querySelectorAll("details")],toggle=nav.querySelector(".nav-toggle"),inner=nav.querySelector(".portal-nav-inner");
  const close=except=>groups.forEach(g=>{if(g!==except)g.open=false});
  groups.forEach(g=>g.addEventListener("toggle",()=>{if(g.open)close(g)}));

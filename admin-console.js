@@ -66,7 +66,7 @@ function sessions(out,run){
  }})
 }
 function auditPage(out,run){remoteTable(out,{run,title:"Activity log",description:"Search management actions, actors or affected records.",headers:["Actor","Action","Target","Date"],fetchPage:args=>api("audit",args),drawRow:x=>{const r=el("tr");cell(r,x.actor_name);cell(r,cap(x.action));cell(r,x.target);cell(r,date(x.created_at));return r}})}
-async function renderSpecial(section,out,run,preset){out.className="";switch(section){case "applicationBuilder":return applicationBuilder(out,run);case "roles":return rbac(out,run);case "overview":return overview(out,run);case "submissions":return inbox(out,run,preset);case "guides":return guides(out,run,preset);case "staffDocuments":return guides(out,run,preset,true);case "announcements":return announcements(out,run,preset);case "sessions":return sessions(out,run);case "audit":return auditPage(out,run);default:loading(out,"Unknown section.")}}
+async function renderSpecial(section,out,run,preset){out.className="";switch(section){case "maintenance":return maintenancePage(out,run);case "applicationBuilder":return applicationBuilder(out,run);case "roles":return rbac(out,run);case "overview":return overview(out,run);case "submissions":return inbox(out,run,preset);case "guides":return guides(out,run,preset);case "staffDocuments":return guides(out,run,preset,true);case "announcements":return announcements(out,run,preset);case "sessions":return sessions(out,run);case "audit":return auditPage(out,run);default:loading(out,"Unknown section.")}}
 initAdmin();
 
 async function rbac(out,run){
@@ -144,4 +144,15 @@ async function applicationBuilder(out,run){
    return ()=>{capture();const notification={...n.get(),ping_roles:pings.get().split(/[\s,]+/).map(x=>x.trim()).filter(Boolean)};return {...form,...f.get(),notification,...review.get(),review_roles:reviewChecks.filter(x=>x.f.get()).map(x=>x.id),allowed_roles:roleChecks.filter(x=>x.f.get()).map(x=>x.id)}}
   },async value=>{const saved=await api("save_application_form",{form:value});state.forms=state.forms.filter(x=>x.slug!==saved.slug);state.forms.push(saved);state.forms.sort((a,b)=>a.title.localeCompare(b.title));draw();status(saved.published?"Application published.":"Application draft saved.")},{wide:true,saveLabel:"Save application"})
  }draw()
+}
+
+async function maintenancePage(out,run){
+ const row=await api("maintenance_get");if(!alive(run))return;out.replaceChildren();
+ const c=card("Website availability","Management login stays available even when both portals are paused.");
+ const pad=el("div","card-pad");const local=v=>{if(!v)return "";const d=new Date(v);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+ const effective=(!row.data.until||Date.parse(row.data.until)>Date.now());
+ const f=fields(pad,{...row.data,customer:effective&&row.data.customer,employee:effective&&row.data.employee,until:local(row.data.until&&Date.parse(row.data.until)>Date.now()?row.data.until:null)},[["customer","Pause customer website",{type:"checkbox",full:true}],["employee","Pause employee portal",{type:"checkbox",full:true}],["message","Maintenance message",{type:"textarea",full:true,required:true,maxLength:1000}],["until","Automatic reopening (local time; blank = manual)",{type:"datetime-local",full:true}]]);
+ pad.prepend(el("p","inline-note","Customer: "+(effective&&row.data.customer?"Paused":"Online")+" · Employee: "+(effective&&row.data.employee?"Paused":"Online")));
+ const save=button("Save availability",async()=>{if(save.disabled)return;save.disabled=true;try{const d=f.get();d.until=d.until?new Date(d.until).toISOString():null;if((d.customer||d.employee)&&!confirm("Apply maintenance mode? Selected portals will be unavailable."))return;await api("maintenance_save",{data:d,revision:row.revision});status("Availability updated.");await maintenancePage(out,run)}catch(e){status(e.message,"error")}finally{save.disabled=false}},"primary");
+ pad.append(save);c.append(pad);out.append(c);
 }

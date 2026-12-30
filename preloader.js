@@ -17,7 +17,7 @@
       !(root.children.length === 1 && plainLoading(root.firstElementChild));
   }
   function ready() {
-    if (!domReady || !document.body) return false;
+    if (!domReady || !document.body || html.classList.contains("rsc-site-checking")) return false;
     // A rendered Discord sign-in/error screen is a completed page, not a hang.
     if (document.body.classList.contains("rsc-locked")) return Boolean(byId("rsc-lock")?.children.length);
     const admin = byId("admin-shell");
