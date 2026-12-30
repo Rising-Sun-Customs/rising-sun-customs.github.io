@@ -14,7 +14,11 @@ const raffleNavAnchor=document.querySelector('nav a[data-page="calendar"]');
 let raffleNav=document.querySelector('nav a[data-page="raffle"]');
 if(raffleNavAnchor&&!raffleNav){raffleNav=document.createElement("a");raffleNav.href="/raffle/";raffleNav.dataset.page="raffle";raffleNav.textContent="Raffle Wheel";raffleNavAnchor.after(raffleNav)}
 if(raffleNav){raffleNav.hidden=true;if(/^\/raffle(?:\/|$)/.test(location.pathname)){raffleNav.classList.add("active");raffleNav.setAttribute("aria-current","page");raffleNavAnchor?.classList.remove("active");raffleNavAnchor?.removeAttribute("aria-current")}}
-const routes={raffle:"/raffle/",dashboard:"/dashboard/",invoice:"/invoice/",guides:"/guides/",documents:"/documents/",materials:"/materials-calculator/",shop:"/shop-information/",vehicles:"/vehicle-reference/",memberships:"/current-memberships/","work-logs":"/membership-work-logs/",handbook:"/employee-handbook/",roster:"/employee-roster/",partners:"/partners/",leaderboards:"/leaderboards/","employee-suggestions":"/employee-suggestions/",calendar:"/event-calendar/",announcements:"/announcements/",flyers:"/flyers/",changelog:"/changelog/",faq:"/employee-faq/"};
+const eventNavAnchor=document.querySelector('nav a[data-page="calendar"]');
+let eventNav=document.querySelector('nav a[data-page="event-management"]');
+if(document.body.dataset?.access==="employee"&&eventNavAnchor&&!eventNav){eventNav=document.createElement("a");eventNav.href="/event-management/";eventNav.dataset.page="event-management";eventNav.textContent="Event Management";eventNavAnchor.after(eventNav)}
+if(eventNav){eventNav.hidden=true;if(/^\/event-management(?:\/|$)/.test(location.pathname)){eventNav.classList.add("active");eventNav.setAttribute("aria-current","page");eventNavAnchor?.classList.remove("active");eventNavAnchor?.removeAttribute("aria-current")}}
+const routes={"event-management":"/event-management/",raffle:"/raffle/",dashboard:"/dashboard/",invoice:"/invoice/",guides:"/guides/",documents:"/documents/",materials:"/materials-calculator/",shop:"/shop-information/",vehicles:"/vehicle-reference/",memberships:"/current-memberships/","work-logs":"/membership-work-logs/",handbook:"/employee-handbook/",roster:"/employee-roster/",partners:"/partners/",leaderboards:"/leaderboards/","employee-suggestions":"/employee-suggestions/",calendar:"/event-calendar/",announcements:"/announcements/",flyers:"/flyers/",changelog:"/changelog/",faq:"/employee-faq/"};
 let currentActor=null;
 function pageKey(){if(/^\/raffle(?:\/|$)/.test(location.pathname))return "raffle";if(onDocuments)return "documents";if(/^\/invoice(?:\/|$)/.test(location.pathname))return "invoice";if(/^\/guides(?:\/|$)/.test(location.pathname))return "guides";return document.body.dataset.community||document.body.dataset.page||(location.pathname.startsWith("/portal")?(new URLSearchParams(location.search).get("page")||"handbook"):"");}
 function canPage(key,actor=currentActor){return !!actor&&(key==="admin"?actor.admin===true:actor.permissions?.includes("page."+key)===true)}
@@ -56,6 +60,8 @@ async function applicationSignin(allowJoin=location.pathname.startsWith("/applic
  const {error}=await client().auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read"+(allowJoin?" guilds.join":""),redirectTo:location.origin+path,queryParams:{prompt:"consent"}}});
  if(error)throw error;
 }
+async function eventSession(){const {data:{session},error}=await client().auth.getSession();if(error)throw error;return session;}
+async function eventSignin(){const {error}=await client().auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read",redirectTo:location.origin+"/events/",queryParams:{prompt:"consent"}}});if(error)throw error;}
 function applicationJoinGate(host,{kind,slug,membership}){
  const make=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=text;return el};
  const card=make("section","community-card community-form");
@@ -73,7 +79,7 @@ function applicationJoinGate(host,{kind,slug,membership}){
  }
  card.append(status);host.append(card);
 }
-window.RSCAuth={api,requireEmployee,signin,signout,canPage,applicationApi,applicationSignin,applicationJoinGate};
+window.RSCAuth={api,requireEmployee,signin,signout,canPage,applicationApi,applicationSignin,eventSignin,eventSession,applicationJoinGate};
 window.rscDocument=async key=>{await requireEmployee();return api("employee_document",{key,page:pageKey()},true)};
 window.rscPublic=async(table,query)=>{await requireEmployee();if(table==="rsc_guides"){const slug=new URLSearchParams(query).get("slug");return api("employee_guides",slug?{slug:slug.replace(/^eq\./,"")}: {},true)}if(table==="rsc_announcements")return api("employee_announcements",{},true);throw Error("Access denied")};
 if(document.body.classList.contains("rsc-locked"))requireEmployee().catch(()=>{});
