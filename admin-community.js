@@ -1,5 +1,7 @@
 "use strict";
 let activeCategory=null;
+let bulkCatalogDraft=null;
+const bulkCatalogSelection=new Set();
 const uid=prefix=>prefix+"-"+crypto.randomUUID().slice(0,8);
 const today=()=>new Date().toLocaleDateString("en-CA");
 function refreshDocument(){changed();renderDocument(current,$("admin-content"))}
@@ -11,22 +13,109 @@ function reorder(list,index,delta,onDraw){const next=index+delta;if(next<0||next
 function checkRules(body,values,discounts,title="Discount exclusions"){
  body.append(el("h3","form-section",title));const g=el("div","check-grid"),selected=new Set(values||[]);for(const [id,text] of [["*","All discounts"],...discounts.filter(x=>x.id!=="none").map(x=>[x.id,x.name])]){const l=el("label"),c=el("input");c.type="checkbox";c.checked=selected.has(id);c.onchange=()=>{if(c.checked)selected.add(id);else selected.delete(id)};l.append(c,document.createTextNode(text));g.append(l)}body.append(g);return ()=>[...selected]
 }
+// Selection belongs to the current editable draft, not to the persisted catalog.
+function catalogBulkTargets(data){
+ return data.categories.flatMap(category=>category.items.filter(item=>bulkCatalogSelection.has(item.id)).map(item=>({category,item})));
+}
+function catalogBulkExclusions(existing,mode,rules,discounts){
+ const current=new Set(existing||[]), chosen=new Set(rules);
+ if(mode==="keep")return [...current];
+ if(mode==="clear")return [];
+ if(mode==="replace")return chosen.has("*")?["*"]:[...chosen];
+ if(mode==="add"){
+  if(current.has("*")||chosen.has("*"))return ["*"];
+  return [...new Set([...current,...chosen])];
+ }
+ if(mode==="remove"){
+  if(chosen.has("*"))return [];
+  // A wildcard blocks every discount; expand it before allowing specific rules.
+  if(current.has("*")&&chosen.size){current.delete("*");for(const d of discounts)if(d.id!=="none")current.add(d.id)}
+  for(const id of chosen)current.delete(id);
+  return [...current];
+ }
+ return [...current];
+}
+function applyCatalogBulk(targets,values,discounts){
+ for(const {item} of targets){
+  if(values.quantity!=="keep")item.quantity=values.quantity==="yes";
+  if(values.invoiceSection!=="keep")item.invoiceSection=values.invoiceSection;
+  if(values.exclusionMode!=="keep")item.blockedDiscounts=catalogBulkExclusions(item.blockedDiscounts,values.exclusionMode,values.rules,discounts);
+ }
+}
 function catalogEditor(out){
- const data=draft;out.replaceChildren();if(!data.categories.some(x=>x.id===activeCategory))activeCategory=data.categories[0]?.id;
+ const data=draft;out.replaceChildren();
+ if(bulkCatalogDraft!==data){bulkCatalogSelection.clear();bulkCatalogDraft=data}
+ const validIds=new Set(data.categories.flatMap(group=>group.items.map(item=>item.id)));
+ for(const id of bulkCatalogSelection)if(!validIds.has(id))bulkCatalogSelection.delete(id);
+ if(!data.categories.some(x=>x.id===activeCategory))activeCategory=data.categories[0]?.id;
  const split=el("div","split-catalog"),side=card("Categories","Select a service group"),list=el("div","category-list"),create=button("+ Add category",()=>editCategory(null),"primary");list.append(create);
  side.append(list);const tableCard=card("Services","Choose a category to view and edit its services.");split.append(side,tableCard);out.append(split);
  function editCategory(c){const source=c?copy(c):{id:uid("category"),name:"",items:[],blockedDiscounts:[]};openModal(c?"Edit category":"New category","Discount exclusions apply to all services in this category.",body=>{const f=fields(body,source,[["name","Category name",{required:true,full:true}],["id","Category ID",{readOnly:true,full:true}]]);const rules=checkRules(body,source.blockedDiscounts,data.discounts);return ()=>({...source,...f.get(),blockedDiscounts:rules()})},v=>{if(c)Object.assign(c,v);else data.categories.push(v);activeCategory=v.id;refreshDocument()})}
  for(const c of data.categories){const row=el("div","category-row"),b=el("button","category-item"+(activeCategory===c.id?" active":""));b.type="button";b.append(el("strong","",c.name),el("small","",c.items.length+" services"));b.onclick=()=>{activeCategory=c.id;catalogEditor(out)};row.append(b,button("Edit",()=>editCategory(c),"small subtle"));list.append(row)}
  const c=data.categories.find(x=>x.id===activeCategory);if(!c){tableCard.append(el("p","empty-state","Create a category to start adding services."));return}
  tableCard.querySelector(".card-head h2").textContent=c.name;tableCard.querySelector(".card-head p").textContent=c.items.length+" services · "+(c.blockedDiscounts?.length?"Category exclusions configured":"All categories use catalog discount rules");
- const toolbar=el("div","panel-toolbar"),t=table(["Catalog item","Invoice section","Discount type","Base price","Discounts","Actions"]);let q="";
- const search=searchBox("Search items, services or aliases…",v=>{q=v;draw()});toolbar.append(search,button("+ Add service",()=>editItem(null),"primary"),button("Category settings",()=>editCategory(c)),button("↑",()=>reorder(data.categories,data.categories.indexOf(c),-1,refreshDocument),"small"),button("↓",()=>reorder(data.categories,data.categories.indexOf(c),1,refreshDocument),"small"),button("Remove group",()=>{if(data.categories.length===1){status("Keep at least one category.","error");return}removeRecord(data.categories,data.categories.indexOf(c),c.name)},"danger small"));tableCard.append(toolbar,t.wrap);
+ const toolbar=el("div","panel-toolbar"),t=table(["","Catalog item","Invoice section","Discount type","Base price","Discounts","Actions"]);let q="";
+ t.wrap.classList.add("catalog-bulk-table");
+ const selectAll=el("input","catalog-select");selectAll.type="checkbox";selectAll.setAttribute("aria-label","Select all visible services");selectAll.title="Select all visible services";
+ t.wrap.querySelector("th").append(selectAll);
+ const selectionBar=el("div","catalog-selection-bar"),selectionCount=el("span","catalog-selection-count"),selectionHint=el("small","catalog-selection-hint");
+ const editSelected=button("Edit selected",bulkEdit,"small primary"),removeSelected=button("Remove selected",bulkRemove,"small danger"),clearSelected=button("Clear selection",()=>{bulkCatalogSelection.clear();syncSelection()},"small subtle");
+ const selectionMeta=el("div","catalog-selection-meta");selectionMeta.append(selectionCount,selectionHint);selectionBar.append(selectionMeta,editSelected,removeSelected,clearSelected);
+ const search=searchBox("Search items, services or aliases…",v=>{q=v;draw()});toolbar.append(search,button("+ Add service",()=>editItem(null),"primary"),button("Category settings",()=>editCategory(c)),button("↑",()=>reorder(data.categories,data.categories.indexOf(c),-1,refreshDocument),"small"),button("↓",()=>reorder(data.categories,data.categories.indexOf(c),1,refreshDocument),"small"),button("Remove group",()=>{if(data.categories.length===1){status("Keep at least one category.","error");return}removeRecord(data.categories,data.categories.indexOf(c),c.name)},"danger small"));tableCard.append(toolbar,selectionBar,t.wrap);
+ let visibleRows=[];
+ function syncSelection(){
+  const selected=bulkCatalogSelection.size,visible=visibleRows.filter(r=>bulkCatalogSelection.has(r.item.id)).length,elsewhere=selected-visible;
+  for(const r of visibleRows){r.check.checked=bulkCatalogSelection.has(r.item.id);r.row.classList.toggle("catalog-selected",r.check.checked)}
+  selectAll.checked=visibleRows.length>0&&visible===visibleRows.length;selectAll.indeterminate=visible>0&&visible<visibleRows.length;selectAll.disabled=!visibleRows.length;
+  selectionCount.textContent=selected+" selected";
+  selectionHint.textContent=elsewhere?elsewhere+" selected outside this view":"Select rows or use the header checkbox.";
+  editSelected.disabled=removeSelected.disabled=clearSelected.disabled=!selected;
+ }
+ selectAll.onchange=()=>{for(const r of visibleRows)if(selectAll.checked)bulkCatalogSelection.add(r.item.id);else bulkCatalogSelection.delete(r.item.id);syncSelection()};
+ function bulkEdit(){
+  const targets=catalogBulkTargets(data);if(!targets.length)return;
+  openModal("Edit "+targets.length+" selected service"+(targets.length===1?"":"s"),"Only chosen settings will change. Category discount exclusions still apply.",body=>{
+   const f=fields(body,{quantity:"keep",invoiceSection:"keep",exclusionMode:"keep"},[
+    ["quantity","Allow quantity selection",{type:"select",options:[["keep","Leave unchanged"],["yes","Allow"],["no","Do not allow"]]}],
+    ["invoiceSection","Invoice section",{type:"select",options:[["keep","Leave unchanged"],["service","Services"],["parts","Parts & tools"]]}],
+    ["exclusionMode","Discount exclusions",{type:"select",full:true,options:[["keep","Leave unchanged"],["add","Add selected exclusions"],["remove","Remove selected exclusions"],["replace","Replace with selected exclusions"],["clear","Clear all item exclusions"]]}]
+   ]);
+   const rulesWrap=el("div"),rules=checkRules(rulesWrap,[],data.discounts,"Discount rules");
+   rulesWrap.append(el("p","inline-note","All discounts overrides individual rules. Removing a specific rule from All discounts converts it to exclusions for the other current discounts. Category rules are not changed."));
+   body.append(rulesWrap);
+   const toggle=()=>{rulesWrap.hidden=!["add","remove","replace"].includes(f.map.exclusionMode.get())};
+   f.map.exclusionMode.input.onchange=toggle;toggle();
+   const details=el("details","catalog-bulk-targets"),heading=el("summary","",targets.length+" selected items across "+new Set(targets.map(x=>x.category.id)).size+" categories"),names=el("ul");
+   for(const {category,item} of targets)names.append(el("li","",category.name+" — "+item.name));
+   details.append(heading,names);body.append(details);
+   return ()=>{const v={...f.get(),rules:rules()};if(v.quantity==="keep"&&v.invoiceSection==="keep"&&v.exclusionMode==="keep")throw Error("Choose at least one setting to change.");if(["add","remove"].includes(v.exclusionMode)&&!v.rules.length)throw Error("Select at least one discount rule.");return v}
+  },v=>{applyCatalogBulk(targets,v,data.discounts);changed();draw();status("Updated "+targets.length+" selected items in the draft. Click Save changes to publish.","info")},{wide:true});
+ }
+ function bulkRemove(){
+  const targets=catalogBulkTargets(data);if(!targets.length)return;
+  const groups=[...new Set(targets.map(x=>x.category.name))];
+  if(!confirm("Remove "+targets.length+" selected item"+(targets.length===1?"":"s")+" from the draft?\nCategories: "+groups.join(", ")+"\nThis will not be published until you click Save changes."))return;
+  for(const group of data.categories)group.items=group.items.filter(item=>!bulkCatalogSelection.has(item.id));
+  bulkCatalogSelection.clear();refreshDocument();status("Removed "+targets.length+" selected items from the draft. Click Save changes to publish.","info");
+ }
  function editItem(item){const src=item?copy(item):{id:uid("service"),name:"",description:"",price:0,type:"repair",invoiceSection:["kits","misc"].includes(c.id)?"parts":"service",usedItems:[],quantity:true,blockedDiscounts:[],discountPrices:{}};openModal(item?"Edit service":"New service", "Base prices use whole dollars. Leave the price blank for a quote. Listed discount prices are optional.",body=>{
   const f=fields(body,{...src,invoiceSection:src.invoiceSection??(["kits","misc"].includes(c.id)?"parts":"service"),usedItemsText:(src.usedItems||[]).join("\n")},[["name","Service name",{required:true,full:true}],["description","Description",{type:"textarea",full:true}],["price","Base price (USD)",{type:"number",min:0,step:1,hint:"Blank = ask for quote"}],["invoiceSection","Invoice section",{type:"select",options:[["service","Services"],["parts","Parts & tools"]],hint:"Controls where the item appears in the invoice preview."}],["type","Discount type",{required:true,hint:"Existing discount type: repair, mobile, performance, cosmetic, etc."}],["usedItemsText","Associated item names / inventory aliases",{type:"textarea",full:true,rows:4,hint:"One name per line. Enables searching by items used in this service. Does not add a charge or consume inventory."}],["quantity","Allow quantity selection",{type:"checkbox",full:true}],["id","Service ID",{readOnly:true,full:true}]]);
   const exclusions=checkRules(body,src.blockedDiscounts,data.discounts);const rates=el("div","form-grid"),map={};body.append(el("h3","form-section","Listed discount prices"));for(const d of data.discounts.filter(x=>x.listed||Object.hasOwn(src.discountPrices||{},x.id))){const f=field(d.name,src.discountPrices?.[d.id],{type:"number",min:0,step:1,hint:"Blank = standard price"});rates.append(f.wrap);map[d.id]=f}if(!Object.keys(map).length)rates.append(el("p","inline-note","No listed pricing discounts configured."));body.append(rates);
   return ()=>{const p={...(src.discountPrices||{})};for(const [id,f] of Object.entries(map)){const x=f.get();if(x===null)delete p[id];else p[id]=x}const {usedItemsText,...values}=f.get();return {...src,...values,usedItems:[...new Set(usedItemsText.split(/\r?\n/).map(x=>x.trim()).filter(Boolean))],blockedDiscounts:exclusions(),discountPrices:p}}
  },v=>{if(item)Object.assign(item,v);else c.items.push(v);refreshDocument()},{wide:true})}
- function draw(){t.body.replaceChildren();for(const i of c.items.filter(x=>matches(x,q))){const row=el("tr");cell(row,titleCell(i.name,[i.description,(i.usedItems||[]).join(", ")].filter(Boolean).join(" · ")));cell(row,i.invoiceSection==="parts"||(!i.invoiceSection&&["kits","misc"].includes(c.id))?"Parts & tools":"Services");cell(row,cap(i.type));cell(row,money(i.price));cell(row,badge(i.blockedDiscounts?.includes("*")?"Excluded":i.blockedDiscounts?.length?i.blockedDiscounts.length+" excluded":"Eligible",i.blockedDiscounts?.length?"warn":"good"));cell(row,actions(button("Edit",()=>editItem(i),"small secondary"),button("↑",()=>reorder(c.items,c.items.indexOf(i),-1,refreshDocument),"small subtle"),button("↓",()=>reorder(c.items,c.items.indexOf(i),1,refreshDocument),"small subtle"),button("Remove",()=>removeRecord(c.items,c.items.indexOf(i),i.name),"small danger")));t.body.append(row)}if(!t.body.children.length)noRows(t,"No matching services.")}draw()
+ function draw(){
+  t.body.replaceChildren();visibleRows=[];
+  for(const i of c.items.filter(x=>matches(x,q))){
+   const row=el("tr"),check=el("input","catalog-select");check.type="checkbox";check.setAttribute("aria-label","Select "+i.name);check.onchange=()=>{if(check.checked)bulkCatalogSelection.add(i.id);else bulkCatalogSelection.delete(i.id);syncSelection()};
+   visibleRows.push({item:i,row,check});cell(row,check,"catalog-select-cell");
+   cell(row,titleCell(i.name,[i.description,(i.usedItems||[]).join(", ")].filter(Boolean).join(" · ")));
+   cell(row,titleCell(i.invoiceSection==="parts"||(!i.invoiceSection&&["kits","misc"].includes(c.id))?"Parts & tools":"Services",i.quantity?"Quantity allowed":"Single quantity"));
+   cell(row,cap(i.type));cell(row,money(i.price));cell(row,badge(i.blockedDiscounts?.includes("*")?"Excluded":i.blockedDiscounts?.length?i.blockedDiscounts.length+" excluded":"Eligible",i.blockedDiscounts?.length?"warn":"good"));
+   cell(row,actions(button("Edit",()=>editItem(i),"small secondary"),button("↑",()=>reorder(c.items,c.items.indexOf(i),-1,refreshDocument),"small subtle"),button("↓",()=>reorder(c.items,c.items.indexOf(i),1,refreshDocument),"small subtle"),button("Remove",()=>removeRecord(c.items,c.items.indexOf(i),i.name),"small danger")));
+   t.body.append(row)
+  }
+  if(!t.body.children.length)noRows(t,"No matching services.");syncSelection();
+ }draw()
 }
 function discountsEditor(out){
  const d=draft.discounts;out.replaceChildren();const c=card("Discount rules","The No discount rule is required. Listed prices are set in the service catalog."),toolbar=el("div","panel-toolbar"),t=table(["Rule","Mode","Rate","Actions"]);let q="";toolbar.append(searchBox("Search discounts…",v=>{q=v;draw()}),button("+ New discount",()=>edit(null),"primary"));c.append(toolbar,t.wrap);out.append(c);
