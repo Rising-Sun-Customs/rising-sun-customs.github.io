@@ -212,22 +212,12 @@ function renderDiscountEditor(){
  if(!matched)disc.append(el("p","empty","No matching categories or services."));
 }
 function download(data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));const a=el("a");a.href=url;a.download="catalog.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-// Billing-desk worksheet. Nothing here issues a game invoice or charges the customer.
-let previewMode="draft",previewSaved=null,previewBusy=false,previewRequest=null,previewLastSavedKey="",historyLoad=0;
-let previewFields={name:"",id:"",payment:"bank"};
+// Read-only billing-desk preview.
 function draftSnapshot(){
  const {d,lines,subtotal,savings,total,missing,custom}=calculate();
  const normalized=lines.map(i=>({id:i.id,name:i.name,category:catalog.categories.find(c=>c.items.some(x=>x.id===i.id)).name,invoiceSection:i.invoiceSection,usedItems:i.usedItems,qty:i.qty,base:i.base,net:i.net,off:i.off}));
  const sum=section=>normalized.filter(i=>i.invoiceSection===section).reduce((n,i)=>n+(i.net??0),0);
- return {lines:normalized,subtotal,savings,total,missing,services:sum("service"),parts:sum("parts"),discountName:d.name,discountId:d.id,customPercent:custom,feePercent:catalog.invoiceFeePercent,fee:round(total*catalog.invoiceFeePercent/100),customer:{name:previewFields.name,id:previewFields.id},payment:previewFields.payment};
-}
-function previewStatus(text,error=false){$("preview-status").textContent=text;$("preview-status").classList.toggle("error",error)}
-function previewKey(){const x=draftSnapshot();return JSON.stringify({revision:catalogRevision,lines:x.lines.map(i=>[i.id,i.qty]),discount:x.discountId,custom:x.customPercent,customer:x.customer,payment:x.payment})}
-function resetPreviewFields(){previewFields={name:"",id:"",payment:"bank"};previewRequest=null;previewLastSavedKey=""}
-function updatePreviewSave(){
- const x=draftSnapshot(),saved=previewLastSavedKey!==""&&previewLastSavedKey===previewKey();
- $("preview-save").disabled=previewMode!=="draft"||previewBusy||!x.lines.length||!!x.missing||saved;
- $("preview-save").textContent=previewBusy?"Saving…":saved?"Preview saved":"Save preview";
+ return {lines:normalized,subtotal,savings,total,missing,services:sum("service"),parts:sum("parts"),discountName:d.name,discountId:d.id,customPercent:custom};
 }
 function previewLines(target,lines){
  const box=$(target);box.replaceChildren();
@@ -241,9 +231,7 @@ function previewLines(target,lines){
   item.append(name,el("span","ip-qty","×"+i.qty),el("strong","ip-price"+(i.net===0?" ip-free":""),i.net===null?"Price needed":itemPrice(i.net)));box.append(item);
  }
 }
-function renderPreviewData(data,saved=false){
- $("preview-history-panel").hidden=true;$("preview-body").hidden=false;
- $("preview-title").textContent=saved?"Saved invoice preview":"Invoice preview";
+function renderPreviewData(data){
  const services=data.lines.filter(i=>i.invoiceSection==="service"),parts=data.lines.filter(i=>i.invoiceSection==="parts");
  previewLines("preview-services",services);previewLines("preview-parts",parts);
  $("preview-service-count").textContent=services.length+" line"+(services.length===1?"":"s");
@@ -254,60 +242,18 @@ function renderPreviewData(data,saved=false){
  $("preview-subtotal").textContent=missing?"—":money(data.subtotal);
  $("preview-adjustment-label").textContent=data.savings<0?"Price adjustment":"Discount";
  $("preview-savings").textContent=missing?"—":(data.savings<0?"+":"−")+money(Math.abs(data.savings));
- $("preview-fee-rate").textContent=data.feePercent+"% · included, not added";
- $("preview-fee").textContent=missing?"—":money(data.fee);
  $("preview-total").textContent=missing?"—":money(data.total);
  $("preview-discount").textContent=data.discountName+(data.discountId==="custom"?" · "+data.customPercent+"%":"");
- $("preview-customer").value=data.customer?.name||"";$("preview-customer-id").value=data.customer?.id||"";
- $("preview-bank").checked=data.payment!=="cash";$("preview-cash").checked=data.payment==="cash";
- for(const id of ["preview-customer","preview-customer-id","preview-bank","preview-cash"])$(id).disabled=saved;
- $("preview-note").textContent=missing?"Set all item prices before saving.":saved?"Saved worksheet. Does not represent a payment or an issued in-game invoice.":"This is a worksheet for the in-game billing desk. It does not issue or collect payment.";
- $("preview-save").hidden=saved;
- if(!saved)updatePreviewSave();
+
 }
+
 function openPreview(){
  if(!catalog)return;
- previewMode="draft";previewSaved=null;historyLoad++;previewStatus("");
  renderPreviewData(draftSnapshot());
  if(!$("invoice-preview").open)$("invoice-preview").showModal();
 }
-async function openPreviewHistory(){
- if(!catalog)return;
- previewMode="history";previewSaved=null;previewStatus("");$("preview-title").textContent="Saved previews";$("preview-body").hidden=true;$("preview-history-panel").hidden=false;
- const list=$("preview-history-list"),load=++historyLoad;list.replaceChildren(el("p","ip-empty","Loading saved previews…"));
- if(!$("invoice-preview").open)$("invoice-preview").showModal();
- try{
-  const rows=await RSCAuth.api("invoice_preview_list",{},true);
-  if(load!==historyLoad||previewMode!=="history")return;
-  list.replaceChildren();
-  if(!rows.length){list.append(el("p","ip-empty","You have no saved previews yet."));return}
-  for(const r of rows){
-   const line=el("div","ip-history-record"),meta=el("div"),b=el("button","button secondary","View");
-   meta.append(el("strong","",(r.data.customer?.name||"Unnamed customer")+" · "+money(r.data.total)),el("small","",new Date(r.created_at).toLocaleString()+" · "+r.data.lines.length+" items"));
-   b.type="button";b.onclick=()=>{previewMode="saved";previewSaved=r;renderPreviewData(r.data,true);previewStatus("Saved "+new Date(r.created_at).toLocaleString())};
-   line.append(meta,b);list.append(line);
-  }
- }catch(err){if(load===historyLoad)list.replaceChildren(el("p","warning",err.message))}
-}
-async function savePreview(){
- if(previewBusy||previewMode!=="draft")return;
- const x=draftSnapshot();if(!x.lines.length||x.missing)return;
- const key=previewKey();if(key===previewLastSavedKey)return;
- if(!previewRequest||previewRequest.key!==key)previewRequest={key,id:crypto.randomUUID()};
- previewBusy=true;previewStatus("Saving worksheet…");updatePreviewSave();
- try{
-  const result=await RSCAuth.api("invoice_preview_save",{catalogRevision,requestId:previewRequest.id,selection:x.lines.map(i=>({id:i.id,qty:i.qty})),discountId:x.discountId,customPercent:x.customPercent,customer:x.customer,payment:x.payment,expectedTotal:x.total},true);
-  previewLastSavedKey=key;
-  previewStatus("Saved to your invoice previews.");
- }catch(err){previewStatus(err.message,true)}
- finally{previewBusy=false;if(previewMode==="draft")updatePreviewSave()}
-}
 function setupPreview(){
- $("saved-invoices").onclick=openPreviewHistory;$("preview-history").onclick=openPreviewHistory;$("preview-return").onclick=openPreview;
- $("preview-close").onclick=$("preview-edit").onclick=()=>{$("invoice-preview").close();historyLoad++};
- $("preview-save").onclick=savePreview;
- for(const [id,key] of [["preview-customer","name"],["preview-customer-id","id"]])$(id).oninput=()=>{if(previewMode==="draft"){previewFields[key]=$(id).value;previewStatus("");updatePreviewSave()}};
- for(const [id,v] of [["preview-bank","bank"],["preview-cash","cash"]])$(id).onchange=()=>{if(previewMode==="draft"&&$(id).checked){previewFields.payment=v;previewStatus("");updatePreviewSave()}};
+ $("preview-close").onclick=$("preview-edit").onclick=()=>$("invoice-preview").close();
 }
 
 async function init(){
@@ -319,7 +265,7 @@ async function init(){
  window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
  $("search").oninput=renderServices;$("discount").onchange=()=>{renderServices();renderInvoice()};$("custom-percent").oninput=()=>{renderServices();renderInvoice()};
  $("preview-invoice").onclick=openPreview;setupPreview();
- $("reset").onclick=()=>{resetPreviewFields();selected.clear();$("discount").value="none";$("custom-percent").value="0";$("search").value="";refresh()};
+ $("reset").onclick=()=>{selected.clear();$("discount").value="none";$("custom-percent").value="0";$("search").value="";refresh()};
  }catch(e){$("service-groups").replaceChildren(el("p","warning","Unable to load the service catalog. "+e.message));}
 }
 init();

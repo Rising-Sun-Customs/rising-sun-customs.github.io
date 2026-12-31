@@ -10,9 +10,9 @@
     <link rel="stylesheet" href="/styles.css">
     <link rel="stylesheet" href="/portal.css">
     <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script defer src="/supabase-config.js"></script><script defer src="/auth.js"></script>
-    <script defer src="/app.js?v=preview1"></script>
+    <script defer src="/app.js?v=preview2"></script>
     <script defer src="/navigation.js"></script>
-<link rel="stylesheet" href="/community.css"><link rel="stylesheet" href="/rsc-theme.css?v=3"><script defer src="/rsc-experience.js?v=3"></script><link rel="stylesheet" href="/invoice-preview.css?v=1"></head>
+<link rel="stylesheet" href="/community.css"><link rel="stylesheet" href="/rsc-theme.css?v=3"><script defer src="/rsc-experience.js?v=3"></script><link rel="stylesheet" href="/invoice-preview.css?v=2"></head>
 
 <body class="rsc-locked" data-access="employee">
     <header class="topbar">
@@ -63,7 +63,7 @@
                     <div><span>Subtotal</span><strong id="subtotal">$0</strong></div>
                     <div><span id="adjustment-label">Discount</span><strong id="savings">−$0</strong></div>
                     <div class="grand"><span>Total</span><strong id="total">$0</strong></div>
-                    <p id="missing" class="warning" hidden></p><button id="preview-invoice" class="button primary invoice-preview-trigger" type="button" disabled>Preview invoice <span aria-hidden="true">↗</span></button><button id="saved-invoices" class="button secondary invoice-preview-trigger" type="button">Saved previews</button>
+                    <p id="missing" class="warning" hidden></p><button id="preview-invoice" class="button primary invoice-preview-trigger" type="button" disabled>Preview invoice <span aria-hidden="true">↗</span></button>
                 </div>
 
             </aside>
@@ -108,28 +108,21 @@
 <dialog id="invoice-preview" aria-labelledby="preview-title">
  <div class="ip-header">
   <div class="ip-brand"><img src="/rsc-logo.png" alt=""><div><p class="ip-overline">RSC · BILLING DESK</p><h2 id="preview-title">Invoice preview</h2></div></div>
-  <div class="ip-header-actions"><button class="button secondary" id="preview-history" type="button">Saved previews</button><button class="icon-button ip-close" id="preview-close" type="button" aria-label="Close invoice preview">×</button></div>
+  <div class="ip-header-actions"><button class="icon-button ip-close" id="preview-close" type="button" aria-label="Close invoice preview">×</button></div>
  </div>
- <section id="preview-history-panel" class="ip-history" hidden aria-label="Saved previews"><div class="ip-section-heading"><h3>Saved invoice previews</h3><button class="button secondary" id="preview-return" type="button">Back to draft</button></div><div id="preview-history-list"></div></section>
- <div id="preview-body" class="ip-body">
+  <div id="preview-body" class="ip-body">
   <div class="ip-worksheet">
-   <section class="ip-customer ip-section"><div class="ip-section-heading"><h3>Customer</h3><span>Optional receiver details</span></div>
-    <div class="ip-customer-fields"><label>Character name<input id="preview-customer" type="text" maxlength="120" autocomplete="off" placeholder="Customer name"></label><label>Character ID / reference<input id="preview-customer-id" type="text" maxlength="80" autocomplete="off" placeholder="Optional"></label></div>
-   </section>
-   <section class="ip-section"><div class="ip-section-heading"><h3>Services</h3><span id="preview-service-count"></span></div><div id="preview-services" class="ip-lines"></div></section>
+      <section class="ip-section"><div class="ip-section-heading"><h3>Services</h3><span id="preview-service-count"></span></div><div id="preview-services" class="ip-lines"></div></section>
    <section class="ip-section"><div class="ip-section-heading"><h3>Parts &amp; tools</h3><span id="preview-part-count"></span></div><div id="preview-parts" class="ip-lines"></div></section>
   </div>
   <aside class="ip-summary">
    <div class="ip-summary-head"><h3>Summary</h3><p id="preview-discount"></p></div>
    <div class="ip-breakdown"><div><span>Parts &amp; materials</span><strong id="preview-parts-total">$0</strong></div><div><span>Mechanic services</span><strong id="preview-services-total">$0</strong></div><div><span>Subtotal before discounts</span><strong id="preview-subtotal">$0</strong></div><div><span id="preview-adjustment-label">Discount</span><strong id="preview-savings">$0</strong></div></div>
-   <div class="ip-fee"><div><span>Included desk fee estimate</span><small id="preview-fee-rate"></small></div><strong id="preview-fee">$0</strong></div>
    <div class="ip-total"><span>Total amount due</span><strong id="preview-total">$0</strong></div>
-   <fieldset class="ip-payment"><legend>Payment method</legend><label><input type="radio" name="preview-payment" value="bank" id="preview-bank" checked><span>Bank</span></label><label><input type="radio" name="preview-payment" value="cash" id="preview-cash"><span>Cash</span></label></fieldset>
-   <p class="ip-note" id="preview-note">This is a worksheet for the in-game billing desk. It does not issue or collect payment.</p>
-   <button id="preview-save" class="button primary ip-save" type="button">Save preview</button>
+   
   </aside>
  </div>
- <div class="ip-footer"><p id="preview-status" role="status" aria-live="polite"></p><button class="button secondary" id="preview-edit" type="button">Return to builder</button></div>
+ <div class="ip-footer"><button class="button secondary" id="preview-edit" type="button">Return to builder</button></div>
 </dialog>
 </body>
 
