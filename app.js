@@ -122,7 +122,7 @@ function calculate(){
  const lines=all().filter(i=>selected.has(i.id)).map(i=>{
   const qty=selected.get(i.id),base=i.price===null?null:round(i.price*qty);
   const unit=unitPrice(i,d),net=unit===null?null:round(unit*qty);
-  return {...i,qty,base,off:base===null?0:round(base-net),net}
+  return {...i,qty,base,unit,off:base===null?0:round(base-net),net}
  });
  const subtotal=round(lines.reduce((a,i)=>a+(i.base??0),0)), savings=round(lines.reduce((a,i)=>a+i.off,0));
  return {d,lines,subtotal,savings,total:round(subtotal-savings),missing:lines.filter(i=>i.base===null).length,custom};
@@ -215,20 +215,52 @@ function download(data){const url=URL.createObjectURL(new Blob([JSON.stringify(d
 // Read-only billing-desk preview.
 function draftSnapshot(){
  const {d,lines,subtotal,savings,total,missing,custom}=calculate();
- const normalized=lines.map(i=>({id:i.id,name:i.name,category:catalog.categories.find(c=>c.items.some(x=>x.id===i.id)).name,invoiceSection:i.invoiceSection,usedItems:i.usedItems,qty:i.qty,base:i.base,net:i.net,off:i.off}));
+ const normalized=lines.map(i=>({id:i.id,name:i.name,category:catalog.categories.find(c=>c.items.some(x=>x.id===i.id)).name,invoiceSection:i.invoiceSection,usedItems:i.usedItems,qty:i.qty,base:i.base,unit:i.unit,net:i.net,off:i.off}));
  const sum=section=>normalized.filter(i=>i.invoiceSection===section).reduce((n,i)=>n+(i.net??0),0);
  return {lines:normalized,subtotal,savings,total,missing,services:sum("service"),parts:sum("parts"),discountName:d.name,discountId:d.id,customPercent:custom};
+}
+// Clipboard controls in the read-only preview. Prices are plain, whole-dollar unit amounts.
+async function copyPreviewValue(value,button){
+ const status=$("preview-copy-status");
+ let state="copied",message="Copied: "+value;
+ try{
+  try{await navigator.clipboard.writeText(value)}
+  catch{
+   const input=el("textarea");input.value=value;input.setAttribute("readonly","");input.style.position="fixed";input.style.opacity="0";
+   $("invoice-preview").append(input);input.select();
+   try{if(!document.execCommand("copy"))throw Error("Clipboard unavailable")}
+   finally{input.remove();button.focus()}
+  }
+ }catch{
+  state="error";message="Clipboard unavailable. Copy manually: "+value;
+  window.prompt("Copy this value:",value);
+ }
+ status.textContent=message;
+ button.dataset.state=state;
+ button.title=state==="copied"?"Copied!":"Copy manually";
+ clearTimeout(button.copyTimer);
+ button.copyTimer=setTimeout(()=>{delete button.dataset.state;button.title=button.dataset.label},1200);
+}
+function previewCopyButton(value,label){
+ const b=el("button","ip-copy");b.type="button";b.dataset.label=label;b.title=label;b.setAttribute("aria-label",label);
+ if(value===null){b.disabled=true;b.title="Price not set"}
+ else b.onclick=()=>copyPreviewValue(String(value),b);
+ return b;
 }
 function previewLines(target,lines){
  const box=$(target);box.replaceChildren();
  if(!lines.length){box.append(el("p","ip-empty",target==="preview-services"?"No services selected":"No parts or tools selected"));return}
  for(const i of lines){
   const item=el("div","ip-line"),name=el("div","ip-line-name");
-  name.append(el("strong","",i.name),el("span","",i.category));
+  const nameRow=el("div","ip-name-copy");
+  nameRow.append(el("strong","",i.name),previewCopyButton(i.name,"Copy name: "+i.name));
+  name.append(nameRow,el("span","",i.category));
   if(i.usedItems?.length)name.append(el("span","","Items: "+i.usedItems.join(", ")));
   if(i.off>0)name.append(el("span","","Discount: −"+money(i.off)));
   if(i.off<0)name.append(el("span","","Price adjustment: +"+money(-i.off)));
-  item.append(name,el("span","ip-qty","×"+i.qty),el("strong","ip-price"+(i.net===0?" ip-free":""),i.net===null?"Price needed":itemPrice(i.net)));box.append(item);
+  const priceRow=el("div","ip-price-copy");
+  priceRow.append(el("strong","ip-price"+(i.net===0?" ip-free":""),i.net===null?"Price needed":itemPrice(i.net)),previewCopyButton(i.unit,"Copy unit price: "+i.name+(i.unit===null?"":" ("+itemPrice(i.unit)+")")));
+  item.append(name,el("span","ip-qty","×"+i.qty),priceRow);box.append(item);
  }
 }
 function renderPreviewData(data){
@@ -249,6 +281,7 @@ function renderPreviewData(data){
 
 function openPreview(){
  if(!catalog)return;
+ $("preview-copy-status").textContent="";
  renderPreviewData(draftSnapshot());
  if(!$("invoice-preview").open)$("invoice-preview").showModal();
 }
