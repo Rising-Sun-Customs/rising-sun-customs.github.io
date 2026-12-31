@@ -6,6 +6,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const money=x=>new Intl.NumberFormat("en-US",{style:"currency",currency:"USD",minimumFractionDigits:0,maximumFractionDigits:0}).format(x);
 const itemPrice=x=>x===0?"FREE":money(x);
 const round=x=>Math.round(x+Number.EPSILON);
+let catalogRevision=0;
 let catalog,defaults,draft,category="all",selected=new Map(),editorTab="services",ruleId="*",ruleOpen=new Set();
 const all=()=>catalog.categories.flatMap(c=>c.items);
 const INVOICE_STATE_KEY="rsc.invoice.session.v1";
@@ -15,7 +16,7 @@ function saveInvoiceState(){
 function restoreInvoiceState(){
  let state={};
  try{state=JSON.parse(sessionStorage.getItem(INVOICE_STATE_KEY)||"{}")||{}}catch{}
- selected=new Map((Array.isArray(state.selected)?state.selected:[]).filter(v=>Array.isArray(v)&&typeof v[0]==="string"&&get(v[0])&&Number.isFinite(v[1])&&v[1]>=1&&v[1]<=999).map(([id,qty])=>[id,Math.floor(qty)]));
+ selected=new Map((Array.isArray(state.selected)?state.selected:[]).filter(v=>Array.isArray(v)&&typeof v[0]==="string"&&get(v[0])&&Number.isFinite(v[1])&&v[1]>=1&&v[1]<=999).map(([id,qty])=>[id,get(id).quantity?Math.floor(qty):1]));
  renderDiscounts(false);
  if(catalog.discounts.some(d=>d.id===state.discount))$("discount").value=state.discount;
  $("custom-percent").value=Math.max(0,Math.min(100,Number(state.custom)||0));
@@ -29,6 +30,9 @@ function getPageCategory(){
  return catalog.categories.some(c=>c.id===id)?id:"all";
 }
 const get=id=>all().find(x=>x.id===id);
+const invoiceSection=(i,c)=>i.invoiceSection??(["kits","misc"].includes(c.id)?"parts":"service");
+const normalizeSearch=s=>String(s??"").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+function matchesCatalog(i,c,q){const hay=normalizeSearch([i.name,i.description,c.name,...(i.usedItems||[])].filter(Boolean).join(" "));return normalizeSearch(q).split(/\s+/).every(term=>hay.includes(term))}
 const validPrice=n=>n===null||(typeof n==="number"&&Number.isFinite(n)&&n>=0);
 const validPct=n=>typeof n==="number"&&Number.isFinite(n)&&n>=0&&n<=100;
 const validBlocks=b=>b===undefined||(Array.isArray(b)&&b.every(v=>typeof v==="string"&&v.length>0));
@@ -51,11 +55,11 @@ function validate(data){
  for(const c of data.categories){
   if(typeof c.id!=="string"||!c.id||cats.has(c.id)||typeof c.name!=="string"||!c.name.trim()||!Array.isArray(c.items))throw Error("Invalid or duplicate category.");
   if(!validBlocks(c.blockedDiscounts))throw Error("Invalid category discount exclusions.");cats.add(c.id);
-  for(const i of c.items){if(typeof i.id!=="string"||!i.id||ids.has(i.id)||typeof i.name!=="string"||!i.name.trim()||!validPrice(i.price)||typeof i.type!=="string")throw Error("Invalid or duplicate service.");if(i.discountPrices&&(!Object.values(i.discountPrices).every(n=>n===null||validPrice(n))))throw Error("Invalid listed price.");if(!validBlocks(i.blockedDiscounts))throw Error("Invalid service discount exclusions.");if(i.price!==null)i.price=round(i.price);if(i.discountPrices)for(const k of Object.keys(i.discountPrices))if(i.discountPrices[k]!==null)i.discountPrices[k]=round(i.discountPrices[k]);ids.add(i.id)}
+  for(const i of c.items){if(typeof i.id!=="string"||!i.id||ids.has(i.id)||typeof i.name!=="string"||!i.name.trim()||!validPrice(i.price)||typeof i.type!=="string")throw Error("Invalid or duplicate service.");if(i.discountPrices&&(!Object.values(i.discountPrices).every(n=>n===null||validPrice(n))))throw Error("Invalid listed price.");if(!validBlocks(i.blockedDiscounts))throw Error("Invalid service discount exclusions.");if(i.price!==null)i.price=round(i.price);if(i.discountPrices)for(const k of Object.keys(i.discountPrices))if(i.discountPrices[k]!==null)i.discountPrices[k]=round(i.discountPrices[k]);i.invoiceSection=invoiceSection(i,c);if(!["service","parts"].includes(i.invoiceSection))throw Error("Invalid invoice section.");i.usedItems??=[];if(!Array.isArray(i.usedItems)||i.usedItems.some(x=>typeof x!=="string"))throw Error("Invalid associated item names.");ids.add(i.id)}
  }
  for(const d of data.discounts){if(typeof d.id!=="string"||!d.id||discounts.has(d.id)||typeof d.name!=="string"||!d.name.trim()||(!d.listed&&!d.rates&&d.percent!==null&&!validPct(d.percent))||(d.rates&&(typeof d.rates!=="object"||Object.values(d.rates).some(n=>!validPct(n)))))throw Error("Invalid discount.");if(d.id==="*")throw Error("Reserved discount ID.");discounts.add(d.id)}
  if(!data.discounts.some(d=>d.id==="none"&&d.percent===0))throw Error("The catalog must include a no-discount option.");
- return data;
+ data.invoiceFeePercent??=1;if(!validPct(data.invoiceFeePercent))throw Error("Invalid invoice fee percentage.");return data;
 }
 function persist(){try{localStorage.setItem("rsc.catalog.v2",JSON.stringify(catalog));return true}catch{return false}}
 function tabs(){
@@ -78,14 +82,14 @@ function renderServices(){
  let shown=0;
  for(const c of catalog.categories){
   if(category!=="all"&&category!==c.id)continue;
-  const list=c.items.filter(i=>(i.name+" "+(i.description||"")+" "+c.name).toLowerCase().includes(query));if(!list.length)continue;
+  const list=c.items.filter(i=>matchesCatalog(i,c,query));if(!list.length)continue;
   shown+=list.length;
-  const group=el("section","group"),head=el("div","group-header");head.append(el("h3","",c.name),el("small","",list.length+" services"));group.append(head);
+  const group=el("section","group"),head=el("div","group-header");head.append(el("h3","",c.name),el("small","",list.length+" items"));group.append(head);
   for(const i of list){
    const row=el("div","service-row"+(selected.has(i.id)?" selected":"")), label=el("label"),check=el("input");
    check.type="checkbox";check.checked=selected.has(i.id);check.setAttribute("aria-label",c.name+": "+i.name);
    check.onchange=()=>{if(check.checked)selected.set(i.id,1);else selected.delete(i.id);renderServices();renderInvoice();};
-   const details=el("span","service-details");details.append(el("span","service-name",i.name));if(i.description&&i.description!==i.name)details.append(el("small","service-description",i.description));label.append(check,details);row.append(label);
+   const details=el("span","service-details");details.append(el("span","service-name",i.name));if(i.description&&i.description!==i.name)details.append(el("small","service-description",i.description));if(i.usedItems?.length&&query&&!normalizeSearch(i.name+" "+(i.description||"")+" "+c.name).includes(normalizeSearch(query)))details.append(el("small","service-description","Associated items: "+i.usedItems.join(", ")));label.append(check,details);row.append(label);
    if(i.quantity){const qty=el("input","qty");qty.type="number";qty.min="1";qty.max="999";qty.value=selected.get(i.id)||1;qty.setAttribute("aria-label",i.name+" quantity");qty.onchange=()=>{const n=Math.max(1,Math.min(999,Math.floor(Number(qty.value)||1)));selected.set(i.id,n);renderServices();renderInvoice()};row.append(qty)}
    if(i.price===null){const b=el("button","price-button","Set price");b.onclick=()=>location.href=new URL("admin/",SITE_BASE).href;row.append(b)}else {const pricing=el("div","service-price"),unit=unitPrice(i,activeDiscount()); if(unit!==i.price) pricing.append(el("small","old-price",itemPrice(i.price)));pricing.append(el("span",unit===0?"price free-price":"price",itemPrice(unit)));if(blockedBy(i,activeDiscount()))pricing.append(el("small","excluded-label","Excluded"));else if(unit>i.price)pricing.append(el("small","rate-warning","Check rate"));row.append(pricing)}
    group.append(row);
@@ -96,7 +100,7 @@ function renderServices(){
   for(const card of root.querySelectorAll(".group")){sizeServiceCard(card);serviceCardObserver.observe(card)}
   root.classList.add("masonry");
  }
- $("catalog-count").textContent=shown+" of "+all().length+" services";
+ $("catalog-count").textContent=shown+" of "+all().length+" items";
  if(!shown)root.append(el("p","empty","No matching services."));
 }
 function renderDiscounts(preserve=true){
@@ -123,26 +127,6 @@ function calculate(){
  const subtotal=round(lines.reduce((a,i)=>a+(i.base??0),0)), savings=round(lines.reduce((a,i)=>a+i.off,0));
  return {d,lines,subtotal,savings,total:round(subtotal-savings),missing:lines.filter(i=>i.base===null).length,custom};
 }
-async function copyValue(value,button){
- const status=$("copy-status");
- try{
-  try { await navigator.clipboard.writeText(value); }
-  catch {
-   const input=el("textarea");input.value=value;input.setAttribute("readonly","");input.style.position="fixed";input.style.opacity="0";document.body.append(input);input.select();
-   try { if(!document.execCommand("copy"))throw Error("Clipboard unavailable"); } finally {input.remove()}
-  }
-  status.textContent="Copied: "+value;
-  const original=button.dataset.label;
-  button.textContent="Copied!";
-  clearTimeout(button.copyTimer);
-  button.copyTimer=setTimeout(()=>{button.textContent=original},1400);
- }catch{status.textContent="Clipboard unavailable. Copy manually: "+value;window.prompt("Copy this value:",value)}
-}
-function copyButton(label,value,accessibleLabel){
- const b=el("button","item-copy",label);b.type="button";b.dataset.label=label;b.setAttribute("aria-label",accessibleLabel);
- if(value===null)b.disabled=true;else b.onclick=()=>copyValue(value,b);
- return b
-}
 function renderInvoice(){
  const {d,lines,subtotal,savings,total,missing,custom}=calculate();
  $("selected-count").textContent=lines.length+" "+(lines.length===1?"item":"items");
@@ -157,19 +141,17 @@ function renderInvoice(){
   if(i.off<0)name.append(el("small","rate-warning","Listed adjustment: +"+money(-i.off)));
   const cost=el("strong",i.net===0?"line-price free-price":"line-price",i.net===null?"Price needed":itemPrice(i.net));
   const rm=el("button","remove","×");rm.type="button";rm.setAttribute("aria-label","Remove "+i.name);rm.onclick=()=>{selected.delete(i.id);renderServices();renderInvoice()};
-  const actions=el("div","line-actions");
-  actions.append(copyButton("Copy name",i.name,"Copy name of "+i.name),copyButton("Copy price",i.net===null?null:String(i.net),"Copy price of "+i.name));
-  line.append(name,cost,rm,actions);$("selected-list").append(line);
+  line.append(name,cost,rm);$("selected-list").append(line);
  }
  $("custom-wrap").hidden=d.listed||d.percent!==null;
  $("discount-hint").textContent=d.listed?"Applies listed prices. Excluded services and services without a listed rate use regular prices.":d.percent===null?"Enter the applicable discount percentage. Excluded services retain regular prices.":"";
  $("subtotal").textContent=money(subtotal);$("savings").textContent=(savings<0?"+":"−")+money(Math.abs(savings));$("savings").classList.toggle("rate-warning",savings<0);$("adjustment-label").textContent=savings<0?"Price adjustment":"Discount";$("total").textContent=missing?"—":money(total);
  const warnings=lines.filter(i=>i.off<0).map(i=>i.priceNote||i.name+" has a listed price above the regular price. Verify the rate.");
  $("missing").hidden=!missing&&!warnings.length;$("missing").textContent=[missing?missing+" selected service(s) need a price before the invoice can be finalized.":"",...warnings].filter(Boolean).join(" ");
- $("copy-status").textContent="";
+ $("preview-invoice").disabled=!lines.length;
  saveInvoiceState();
 }
-function refresh(){selected=new Map([...selected].filter(([id])=>get(id)));if(category!=="all"&&!catalog.categories.some(c=>c.id===category))category="all";tabs();renderDiscounts();renderServices();renderInvoice()}
+function refresh(){selected=new Map([...selected].filter(([id])=>get(id)).map(([id,qty])=>[id,get(id).quantity?qty:1]));if(category!=="all"&&!catalog.categories.some(c=>c.id===category))category="all";tabs();renderDiscounts();renderServices();renderInvoice()}
 function openEditor(focusId){draft=clone(catalog);editorTab="services";ruleId="*";ruleOpen.clear();$("rule-search").value="";$("editor-status").textContent="";renderEditor();$("editor").showModal();if(focusId){const target=[...$("edit-list").querySelectorAll("input[data-price]")].find(e=>e.dataset.price===focusId);target?.focus();target?.scrollIntoView({block:"center"})}}
 function switchEditorTab(tab){
  editorTab=tab;
@@ -230,15 +212,114 @@ function renderDiscountEditor(){
  if(!matched)disc.append(el("p","empty","No matching categories or services."));
 }
 function download(data){const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)+"\n"],{type:"application/json"}));const a=el("a");a.href=url;a.download="catalog.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+// Billing-desk worksheet. Nothing here issues a game invoice or charges the customer.
+let previewMode="draft",previewSaved=null,previewBusy=false,previewRequest=null,previewLastSavedKey="",historyLoad=0;
+let previewFields={name:"",id:"",payment:"bank"};
+function draftSnapshot(){
+ const {d,lines,subtotal,savings,total,missing,custom}=calculate();
+ const normalized=lines.map(i=>({id:i.id,name:i.name,category:catalog.categories.find(c=>c.items.some(x=>x.id===i.id)).name,invoiceSection:i.invoiceSection,usedItems:i.usedItems,qty:i.qty,base:i.base,net:i.net,off:i.off}));
+ const sum=section=>normalized.filter(i=>i.invoiceSection===section).reduce((n,i)=>n+(i.net??0),0);
+ return {lines:normalized,subtotal,savings,total,missing,services:sum("service"),parts:sum("parts"),discountName:d.name,discountId:d.id,customPercent:custom,feePercent:catalog.invoiceFeePercent,fee:round(total*catalog.invoiceFeePercent/100),customer:{name:previewFields.name,id:previewFields.id},payment:previewFields.payment};
+}
+function previewStatus(text,error=false){$("preview-status").textContent=text;$("preview-status").classList.toggle("error",error)}
+function previewKey(){const x=draftSnapshot();return JSON.stringify({revision:catalogRevision,lines:x.lines.map(i=>[i.id,i.qty]),discount:x.discountId,custom:x.customPercent,customer:x.customer,payment:x.payment})}
+function resetPreviewFields(){previewFields={name:"",id:"",payment:"bank"};previewRequest=null;previewLastSavedKey=""}
+function updatePreviewSave(){
+ const x=draftSnapshot(),saved=previewLastSavedKey!==""&&previewLastSavedKey===previewKey();
+ $("preview-save").disabled=previewMode!=="draft"||previewBusy||!x.lines.length||!!x.missing||saved;
+ $("preview-save").textContent=previewBusy?"Saving…":saved?"Preview saved":"Save preview";
+}
+function previewLines(target,lines){
+ const box=$(target);box.replaceChildren();
+ if(!lines.length){box.append(el("p","ip-empty",target==="preview-services"?"No services selected":"No parts or tools selected"));return}
+ for(const i of lines){
+  const item=el("div","ip-line"),name=el("div","ip-line-name");
+  name.append(el("strong","",i.name),el("span","",i.category));
+  if(i.usedItems?.length)name.append(el("span","","Items: "+i.usedItems.join(", ")));
+  if(i.off>0)name.append(el("span","","Discount: −"+money(i.off)));
+  if(i.off<0)name.append(el("span","","Price adjustment: +"+money(-i.off)));
+  item.append(name,el("span","ip-qty","×"+i.qty),el("strong","ip-price"+(i.net===0?" ip-free":""),i.net===null?"Price needed":itemPrice(i.net)));box.append(item);
+ }
+}
+function renderPreviewData(data,saved=false){
+ $("preview-history-panel").hidden=true;$("preview-body").hidden=false;
+ $("preview-title").textContent=saved?"Saved invoice preview":"Invoice preview";
+ const services=data.lines.filter(i=>i.invoiceSection==="service"),parts=data.lines.filter(i=>i.invoiceSection==="parts");
+ previewLines("preview-services",services);previewLines("preview-parts",parts);
+ $("preview-service-count").textContent=services.length+" line"+(services.length===1?"":"s");
+ $("preview-part-count").textContent=parts.length+" line"+(parts.length===1?"":"s");
+ const serviceMissing=services.some(i=>i.net===null),partsMissing=parts.some(i=>i.net===null),missing=serviceMissing||partsMissing;
+ $("preview-services-total").textContent=serviceMissing?"—":money(data.services);
+ $("preview-parts-total").textContent=partsMissing?"—":money(data.parts);
+ $("preview-subtotal").textContent=missing?"—":money(data.subtotal);
+ $("preview-adjustment-label").textContent=data.savings<0?"Price adjustment":"Discount";
+ $("preview-savings").textContent=missing?"—":(data.savings<0?"+":"−")+money(Math.abs(data.savings));
+ $("preview-fee-rate").textContent=data.feePercent+"% · included, not added";
+ $("preview-fee").textContent=missing?"—":money(data.fee);
+ $("preview-total").textContent=missing?"—":money(data.total);
+ $("preview-discount").textContent=data.discountName+(data.discountId==="custom"?" · "+data.customPercent+"%":"");
+ $("preview-customer").value=data.customer?.name||"";$("preview-customer-id").value=data.customer?.id||"";
+ $("preview-bank").checked=data.payment!=="cash";$("preview-cash").checked=data.payment==="cash";
+ for(const id of ["preview-customer","preview-customer-id","preview-bank","preview-cash"])$(id).disabled=saved;
+ $("preview-note").textContent=missing?"Set all item prices before saving.":saved?"Saved worksheet. Does not represent a payment or an issued in-game invoice.":"This is a worksheet for the in-game billing desk. It does not issue or collect payment.";
+ $("preview-save").hidden=saved;
+ if(!saved)updatePreviewSave();
+}
+function openPreview(){
+ if(!catalog)return;
+ previewMode="draft";previewSaved=null;historyLoad++;previewStatus("");
+ renderPreviewData(draftSnapshot());
+ if(!$("invoice-preview").open)$("invoice-preview").showModal();
+}
+async function openPreviewHistory(){
+ if(!catalog)return;
+ previewMode="history";previewSaved=null;previewStatus("");$("preview-title").textContent="Saved previews";$("preview-body").hidden=true;$("preview-history-panel").hidden=false;
+ const list=$("preview-history-list"),load=++historyLoad;list.replaceChildren(el("p","ip-empty","Loading saved previews…"));
+ if(!$("invoice-preview").open)$("invoice-preview").showModal();
+ try{
+  const rows=await RSCAuth.api("invoice_preview_list",{},true);
+  if(load!==historyLoad||previewMode!=="history")return;
+  list.replaceChildren();
+  if(!rows.length){list.append(el("p","ip-empty","You have no saved previews yet."));return}
+  for(const r of rows){
+   const line=el("div","ip-history-record"),meta=el("div"),b=el("button","button secondary","View");
+   meta.append(el("strong","",(r.data.customer?.name||"Unnamed customer")+" · "+money(r.data.total)),el("small","",new Date(r.created_at).toLocaleString()+" · "+r.data.lines.length+" items"));
+   b.type="button";b.onclick=()=>{previewMode="saved";previewSaved=r;renderPreviewData(r.data,true);previewStatus("Saved "+new Date(r.created_at).toLocaleString())};
+   line.append(meta,b);list.append(line);
+  }
+ }catch(err){if(load===historyLoad)list.replaceChildren(el("p","warning",err.message))}
+}
+async function savePreview(){
+ if(previewBusy||previewMode!=="draft")return;
+ const x=draftSnapshot();if(!x.lines.length||x.missing)return;
+ const key=previewKey();if(key===previewLastSavedKey)return;
+ if(!previewRequest||previewRequest.key!==key)previewRequest={key,id:crypto.randomUUID()};
+ previewBusy=true;previewStatus("Saving worksheet…");updatePreviewSave();
+ try{
+  const result=await RSCAuth.api("invoice_preview_save",{catalogRevision,requestId:previewRequest.id,selection:x.lines.map(i=>({id:i.id,qty:i.qty})),discountId:x.discountId,customPercent:x.customPercent,customer:x.customer,payment:x.payment,expectedTotal:x.total},true);
+  previewLastSavedKey=key;
+  previewStatus("Saved to your invoice previews.");
+ }catch(err){previewStatus(err.message,true)}
+ finally{previewBusy=false;if(previewMode==="draft")updatePreviewSave()}
+}
+function setupPreview(){
+ $("saved-invoices").onclick=openPreviewHistory;$("preview-history").onclick=openPreviewHistory;$("preview-return").onclick=openPreview;
+ $("preview-close").onclick=$("preview-edit").onclick=()=>{$("invoice-preview").close();historyLoad++};
+ $("preview-save").onclick=savePreview;
+ for(const [id,key] of [["preview-customer","name"],["preview-customer-id","id"]])$(id).oninput=()=>{if(previewMode==="draft"){previewFields[key]=$(id).value;previewStatus("");updatePreviewSave()}};
+ for(const [id,v] of [["preview-bank","bank"],["preview-cash","cash"]])$(id).onchange=()=>{if(previewMode==="draft"&&$(id).checked){previewFields.payment=v;previewStatus("");updatePreviewSave()}};
+}
+
 async function init(){
- try{await RSCAuth.requireEmployee();const source=await rscDocument("catalog");defaults=validate(source);catalog=clone(defaults);
+ try{await RSCAuth.requireEmployee();const response=await RSCAuth.api("invoice_catalog",{},true);catalogRevision=response.revision;defaults=validate(response.data);catalog=clone(defaults);
 
  category=getPageCategory();
 
  restoreInvoiceState();refresh();
  window.addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
  $("search").oninput=renderServices;$("discount").onchange=()=>{renderServices();renderInvoice()};$("custom-percent").oninput=()=>{renderServices();renderInvoice()};
- $("reset").onclick=()=>{selected.clear();$("discount").value="none";$("custom-percent").value="0";$("search").value="";refresh()};
+ $("preview-invoice").onclick=openPreview;setupPreview();
+ $("reset").onclick=()=>{resetPreviewFields();selected.clear();$("discount").value="none";$("custom-percent").value="0";$("search").value="";refresh()};
  }catch(e){$("service-groups").replaceChildren(el("p","warning","Unable to load the service catalog. "+e.message));}
 }
 init();
