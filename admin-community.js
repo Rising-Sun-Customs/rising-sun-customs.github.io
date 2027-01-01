@@ -168,6 +168,6 @@ function renderDocument(section,out){out.replaceChildren();out.className="stack"
  if(section==="sheets")return renderSheets(out);
  if(section==="metadata")return renderMetadata(out);
  if(section==="membership"){const p=el("div","card-pad");bindFields(p,draft,[["membershipDescription","Membership description",{type:"textarea",full:true,rows:12,maxLength:5000,required:true}]]);out.append(card("Public membership page","Membership plan prices come from the service catalog; this text explains the benefits.",p));return}
- if(section==="applications"){const p=el("div","card-pad");bindFields(p,draft,[["applicationOpen","Accept employment applications",{type:"checkbox",full:true}]]);p.append(el("p","inline-note","Character name and contact are always required. Add up to 20 custom questions."));out.append(card("Recruitment status","",p))}
+ if(section==="applications"){const p=el("div","card-pad");bindFields(p,draft,[["applicationOpen","Accept employment applications",{type:"checkbox",full:true}]]);p.append(el("p","inline-note","Only questions configured below appear on the career application. Applicants are identified by their verified Discord account. Add 1–20 questions to accept submissions."));out.append(card("Recruitment status","",p))}
  const cfg=recordConfigs[section];if(!cfg){out.append(el("p","empty-state","No editor configured."));return}recordTable(out,cfg,draft[cfg.key],()=>refreshDocument())
 }
