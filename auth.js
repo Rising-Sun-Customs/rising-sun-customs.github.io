@@ -25,6 +25,14 @@ const shiftAnchor=document.querySelector('nav a[data-page="dashboard"]');
 let shiftNav=document.querySelector('nav a[data-page="shifts"]');
 if(shiftAnchor&&!shiftNav){shiftNav=document.createElement("a");shiftNav.href="/shifts/";shiftNav.dataset.page="shifts";shiftNav.textContent="Shift Management";shiftAnchor.after(shiftNav)}
 if(shiftNav){shiftNav.hidden=true;if(/^\/shifts(?:\/|$)/.test(location.pathname)){shiftNav.classList.add("active");shiftNav.setAttribute("aria-current","page");shiftAnchor?.classList.remove("active");shiftAnchor?.removeAttribute("aria-current")}}
+// Operations tools: add links before the existing role-gated navigation is rendered.
+const opsLinks=[["inventory","Inventory","/inventory/"],["service-history","Service history","/service-history/"],["membership-lookup","Membership verification","/membership-lookup/"],["employee-profiles","My employee profile","/employee-profiles/"]];
+if(document.body.dataset?.access==="employee"&&shiftAnchor){
+ let anchor=shiftNav||shiftAnchor;for(const [key,label,path] of opsLinks){let a=document.querySelector('nav a[data-page="'+key+'"]');if(!a){a=document.createElement("a");a.href=path;a.dataset.page=key;a.textContent=label;anchor.after(a)}a.hidden=true;if(location.pathname===path){a.classList.add("active");a.setAttribute("aria-current","page");shiftAnchor.classList.remove("active");shiftAnchor.removeAttribute("aria-current")}anchor=a}
+}
+if(document.body.dataset?.access==="public"){
+ const anchor=document.querySelector('nav a[data-page="applications"]');if(anchor){let last=anchor;for(const [key,label,path] of [["promotions","Offers","/promotions/"],["shop-status","Shop status","/shop-status/"],["account","My account","/account/"]]){let a=document.querySelector('nav a[data-page="'+key+'"]');if(!a){a=document.createElement("a");a.href=path;a.dataset.page=key;a.textContent=label;last.after(a)}if(location.pathname===path){a.classList.add("active");a.setAttribute("aria-current","page");anchor.classList.remove("active");anchor.removeAttribute("aria-current")}last=a}}
+}
 let shiftTickerStarted=false;
 function startShiftTicker(actor){
  if(shiftTickerStarted||!canPage("shifts",actor))return;shiftTickerStarted=true;
@@ -35,7 +43,7 @@ function startShiftTicker(actor){
  async function poll(){if(reading)return;reading=true;try{const r=await api("shift_status",{},true);active=r.active;offset=Date.parse(r.now)-Date.now();draw()}catch{active=null;draw()}finally{reading=false}}
  poll();setInterval(draw,1000);setInterval(poll,60000);window.addEventListener("focus",poll);window.addEventListener("rsc-shift-change",poll);
 }
-const routes={shifts:"/shifts/",auctions:"/auction-manager/",polls:"/poll-manager/",giveaways:"/giveaway-manager/","event-management":"/event-management/",raffle:"/raffle/",dashboard:"/dashboard/",invoice:"/invoice/",guides:"/guides/",documents:"/documents/",materials:"/materials-calculator/",shop:"/shop-information/",vehicles:"/vehicle-reference/",memberships:"/current-memberships/","work-logs":"/membership-work-logs/",handbook:"/employee-handbook/",roster:"/employee-roster/",partners:"/partners/",leaderboards:"/leaderboards/","employee-suggestions":"/employee-suggestions/",calendar:"/event-calendar/",announcements:"/announcements/",flyers:"/flyers/",changelog:"/changelog/",faq:"/employee-faq/"};
+const routes={inventory:"/inventory/","service-history":"/service-history/","membership-lookup":"/membership-lookup/","employee-profiles":"/employee-profiles/",shifts:"/shifts/",auctions:"/auction-manager/",polls:"/poll-manager/",giveaways:"/giveaway-manager/","event-management":"/event-management/",raffle:"/raffle/",dashboard:"/dashboard/",invoice:"/invoice/",guides:"/guides/",documents:"/documents/",materials:"/materials-calculator/",shop:"/shop-information/",vehicles:"/vehicle-reference/",memberships:"/current-memberships/","work-logs":"/membership-work-logs/",handbook:"/employee-handbook/",roster:"/employee-roster/",partners:"/partners/",leaderboards:"/leaderboards/","employee-suggestions":"/employee-suggestions/",calendar:"/event-calendar/",announcements:"/announcements/",flyers:"/flyers/",changelog:"/changelog/",faq:"/employee-faq/"};
 let currentActor=null;
 function pageKey(){if(/^\/raffle(?:\/|$)/.test(location.pathname))return "raffle";if(onDocuments)return "documents";if(/^\/invoice(?:\/|$)/.test(location.pathname))return "invoice";if(/^\/guides(?:\/|$)/.test(location.pathname))return "guides";return document.body.dataset.community||document.body.dataset.page||(location.pathname.startsWith("/portal")?(new URLSearchParams(location.search).get("page")||"handbook"):"");}
 function canPage(key,actor=currentActor){return !!actor&&(key==="admin"?actor.admin===true:actor.permissions?.includes("page."+key)===true)}
@@ -77,6 +85,10 @@ async function applicationSignin(allowJoin=location.pathname.startsWith("/applic
  const {error}=await client().auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read"+(allowJoin?" guilds.join":""),redirectTo:location.origin+path,queryParams:{prompt:"consent"}}});
  if(error)throw error;
 }
+async function customerSignin(path="/account/"){
+ if(!["/account/","/employee-report/","/customer-complaints/","/customer-suggestions/"].includes(path))throw Error("Invalid return page.");
+ const {error}=await client().auth.signInWithOAuth({provider:"discord",options:{scopes:"identify",redirectTo:location.origin+path}});if(error)throw error;
+}
 async function engagementSignin(kind){if(!["auctions","polls","giveaways"].includes(kind))throw Error("Invalid activity.");const {error}=await client().auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read",redirectTo:location.origin+"/"+kind+"/",queryParams:{prompt:"consent"}}});if(error)throw error;}
 async function eventSession(){const {data:{session},error}=await client().auth.getSession();if(error)throw error;return session;}
 async function eventSignin(){const {error}=await client().auth.signInWithOAuth({provider:"discord",options:{scopes:"identify guilds.members.read",redirectTo:location.origin+"/events/",queryParams:{prompt:"consent"}}});if(error)throw error;}
@@ -97,7 +109,7 @@ function applicationJoinGate(host,{kind,slug,membership}){
  }
  card.append(status);host.append(card);
 }
-window.RSCAuth={api,requireEmployee,signin,signout,canPage,applicationApi,applicationSignin,eventSignin,eventSession,engagementSignin,applicationJoinGate};
+window.RSCAuth={customerSignin,api,requireEmployee,signin,signout,canPage,applicationApi,applicationSignin,eventSignin,eventSession,engagementSignin,applicationJoinGate};
 window.rscDocument=async key=>{await requireEmployee();return api("employee_document",{key,page:pageKey()},true)};
 window.rscPublic=async(table,query)=>{await requireEmployee();if(table==="rsc_guides"){const slug=new URLSearchParams(query).get("slug");return api("employee_guides",slug?{slug:slug.replace(/^eq\./,"")}: {},true)}if(table==="rsc_announcements")return api("employee_announcements",{},true);throw Error("Access denied")};
 if(document.body.classList.contains("rsc-locked"))requireEmployee().catch(()=>{});

@@ -50,14 +50,27 @@ window.rscSessionRequest=async function(sb,action,data={},protectedCall=true){
  const scope=document.body.dataset.access==="public"?"customer":"employee";
  const css=document.createElement("style");css.textContent="html.rsc-site-checking body>:not(#rsc-preloader){visibility:hidden!important}html.rsc-site-paused body>#rsc-site-pause{display:grid!important;position:fixed;inset:0;z-index:2147483647;background:#101014;color:#f4f4f6;place-items:center;padding:24px;overflow:auto}html.rsc-site-paused body>:not(#rsc-site-pause){display:none!important}#rsc-site-pause .rsc-pause-card{width:min(100%,540px);background:#19191f;border:1px solid #353540;border-top:3px solid #ec3845;padding:36px;text-align:center;border-radius:8px;font-family:system-ui,sans-serif;display:grid;gap:16px;justify-items:center}#rsc-site-pause img{width:100px;height:100px;object-fit:contain}#rsc-site-pause h1,#rsc-site-pause p{margin:0;color:inherit}#rsc-site-pause p{color:#b8b8c4;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5}#rsc-site-pause a,#rsc-site-pause button{color:#fff;border:1px solid #54545e;background:#282831;padding:10px 16px;border-radius:5px;font:600 14px system-ui;cursor:pointer;text-decoration:none}#rsc-site-pause .rsc-pause-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}";document.head.append(css);
  const html=document.documentElement,overlay=document.createElement("section");overlay.id="rsc-site-pause";overlay.setAttribute("role","status");overlay.style.display="none";const card=document.createElement("div");card.className="rsc-pause-card";
- const logo=document.createElement("img");logo.src="/rsc-logo.png";logo.alt="Rising Sun Customs";const title=document.createElement("h1"),msg=document.createElement("p"),until=document.createElement("p"),actions=document.createElement("div");actions.className="rsc-pause-actions";const retry=document.createElement("button");retry.textContent="Check again";retry.type="button";const admin=document.createElement("a");admin.href="/admin/";admin.textContent="Management login";actions.append(retry,admin);card.append(logo,title,msg,until,actions);overlay.append(card);document.body.append(overlay);
+ const logo=document.createElement("img");logo.src="/rsc-logo.png";logo.alt="Rising Sun Customs";const title=document.createElement("h1"),msg=document.createElement("p"),until=document.createElement("p"),actions=document.createElement("div");actions.className="rsc-pause-actions";const retry=document.createElement("button");retry.textContent="Check again";retry.type="button";const admin=document.createElement("a");admin.href="/admin/";admin.textContent="Management login";const home=document.createElement("a");home.href=scope==="customer"?"/":"/dashboard/";home.textContent="Back to "+(scope==="customer"?"home":"dashboard");actions.append(retry,home,admin);card.append(logo,title,msg,until,actions);overlay.append(card);document.body.append(overlay);
  let wasPaused=false,checking=false,initial=true;
+ const featureByPath={"/pricing/":"public-pricing","/memberships/":"public-memberships","/roster/":"public-roster","/faq/":"public-faq","/inventory/":"inventory","/service-history/":"service-history","/employee-profiles/":"employee-profiles","/membership-lookup/":"membership-lookup","/promotions/":"promotions","/shop-status/":"shop-status","/account/":"customer-account","/applications/":"career-applications","/employee-report/":"customer-support","/customer-complaints/":"customer-support","/customer-suggestions/":"customer-support","/forms/":"custom-applications","/events/":"public-events","/auctions/":"auctions","/polls/":"polls","/giveaways/":"giveaways"};
+ const path=location.pathname.endsWith("/")?location.pathname:location.pathname.replace(/index\.html$/,"").replace(/\/$/,"")+"/",feature=featureByPath[path];
+ function publicStatus(d){
+  if(scope!=="customer")return;
+  const host=document.querySelector(".header-actions");
+  if(!host)return;
+  let chip=document.getElementById("rsc-shop-state");
+  if(!d.shop){chip?.remove();return}
+  if(!chip){chip=document.createElement("a");chip.id="rsc-shop-state";chip.href="/shop-status/";chip.className="button secondary";chip.style.whiteSpace="nowrap";chip.style.fontSize="12px";host.prepend(chip)}
+  chip.textContent=({open:"● Shop open",closed:"● Shop closed",busy:"● Shop busy","mobile-only":"● Mobile repairs"})[d.shop.status]||"Shop status";chip.style.color=d.shop.status==="open"?"#76dba4":d.shop.status==="closed"?"#ff929c":"#ffcb87";
+ }
  function show(t,m,u){html.classList.add("rsc-site-paused");title.textContent=t;msg.textContent=m;until.textContent=u||""}
  html.classList.add("rsc-site-checking");
  async function check(){if(checking)return;checking=true;try{
   const d=await window.rscSessionRequest(null,"site_status",{},false);
   if(typeof d[scope]!=="boolean")throw Error("Invalid status response");
+  publicStatus(d);
   if(d[scope]){wasPaused=true;show("Under maintenance",d.message||"Please check back soon.",d.until?"Expected reopening: "+new Date(d.until).toLocaleString():"");}
+  else if(feature&&d.features?.[feature]===false){wasPaused=true;show("Feature unavailable","This part of Rising Sun Customs is temporarily disabled.","");}
   else if(wasPaused){location.reload()}
   else html.classList.remove("rsc-site-paused");
  }catch(e){wasPaused=true;show("Temporarily unavailable","We couldn't verify site availability. Try again shortly.","")}
